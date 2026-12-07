@@ -1,5 +1,6 @@
 from __future__ import annotations
 import json
+import os
 import subprocess
 import sys
 import tempfile
@@ -221,7 +222,8 @@ class WheelWitnessTest(unittest.TestCase):
 
     def cli(self, before, after, *args):
         return subprocess.run([sys.executable,"-m","src.wheelwitness",str(before),str(after),"--format","json",*args],
-                              text=True,capture_output=True)
+                              text=True,capture_output=True,encoding="utf-8",
+                              env={**os.environ, "PYTHONIOENCODING": "utf-8"})
 
     def test_cli_json_and_exit_codes(self):
         before = self.make("1.0")
@@ -232,6 +234,34 @@ class WheelWitnessTest(unittest.TestCase):
         invalid = self.cli(before,self.root/"missing.whl")
         self.assertEqual(2, invalid.returncode)
         self.assertEqual("error",json.loads(invalid.stdout)["gate"])
+
+    def test_cli_writes_each_report_format_to_a_file(self):
+        before, after = self.make("1.0"), self.make("1.1")
+        for style in ("text", "json", "markdown"):
+            with self.subTest(style=style):
+                expected = self.cli(before, after, "--format", style)
+                destination = self.root / f"report-{style}.txt"
+                actual = self.cli(before, after, "--format", style, "--output", str(destination))
+                self.assertEqual(expected.returncode, actual.returncode, actual.stderr + actual.stdout)
+                self.assertEqual(expected.stdout, destination.read_text(encoding="utf-8"))
+                self.assertEqual(f"Report written to {destination}\n", actual.stdout)
+                self.assertEqual("", actual.stderr)
+
+    def test_cli_writes_policy_failures_before_returning_failure(self):
+        before, after = self.make("1.0"), self.make("1.1", entries="")
+        destination = self.root / "failed-report.json"
+        result = self.cli(before, after, "--output", str(destination))
+        self.assertEqual(1, result.returncode)
+        self.assertEqual(1, json.loads(destination.read_text(encoding="utf-8"))["schema_version"])
+        self.assertEqual(f"Report written to {destination}\n", result.stdout)
+
+    def test_cli_refuses_to_overwrite_an_input_wheel(self):
+        before, after = self.make("1.0"), self.make("1.1")
+        original = before.read_bytes()
+        result = self.cli(before, after, "--output", str(before))
+        self.assertEqual(2, result.returncode)
+        self.assertEqual(original, before.read_bytes())
+        self.assertIn("must not overwrite an input wheel", result.stderr + result.stdout)
 
     def test_cli_strict_promotes_warnings(self):
         before, after = self.make("1.0"), self.make("1.1",requirements=("packaging>=24",))

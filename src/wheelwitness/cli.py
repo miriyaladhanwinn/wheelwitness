@@ -53,6 +53,20 @@ def _output(report: dict, style: str) -> str:
     return "\n".join(lines)
 
 
+def _emit(report: dict, style: str, destination: Path | None) -> bool:
+    rendered = _output(report, style)
+    if destination is None:
+        print(rendered)
+        return True
+    try:
+        destination.write_text(rendered + "\n", encoding="utf-8")
+    except OSError as error:
+        print(f"WheelWitness: cannot write report: {_visible(str(error))}", file=sys.stderr)
+        return False
+    print(f"Report written to {destination}")
+    return True
+
+
 def main(argv: list[str] | None = None) -> int:
     arg = argparse.ArgumentParser(description=__doc__)
     arg.add_argument("--version", action="version", version=__version__)
@@ -62,12 +76,20 @@ def main(argv: list[str] | None = None) -> int:
     arg.add_argument("--waivers", type=Path, help="optional exact-match JSON policy")
     arg.add_argument("--as-of", type=date.fromisoformat, help="evaluate waiver expiry on this date; default: current UTC")
     arg.add_argument("--format", choices=("text", "json", "markdown"), default="text")
+    arg.add_argument("--output", type=Path, help="write the report to a file instead of stdout")
     arg.add_argument("--strict", action="store_true", help="fail on unauthorised warnings as well as hard breaks")
     arg.add_argument("--show-asset-paths", action="store_true",
                      help="show individual removed asset paths instead of grouping matched filename rotations")
     arg.add_argument("--require-path", action="append", default=[],
                      help="require an exact installed file path in the candidate; repeatable")
     opts = arg.parse_args(argv)
+    if opts.output is not None and opts.output.resolve() in {
+        opts.baseline.resolve(), opts.candidate.resolve(),
+    }:
+        message = "report output must not overwrite an input wheel"
+        report = {"schema_version": SCHEMA_VERSION, "gate": "error", "error": message}
+        print(_output(report, opts.format), file=sys.stdout if opts.format == "json" else sys.stderr)
+        return 2
     try:
         targets = tuple(dict.fromkeys(parse_python(t) for t in opts.python)) if opts.python else DEFAULT_PYTHON
         baseline = read_wheel(opts.baseline)
@@ -82,9 +104,14 @@ def main(argv: list[str] | None = None) -> int:
             "baseline": baseline.version, "candidate": candidate.version, "gate": "fail" if fail else "pass",
             "python_targets": list(targets), "findings": [asdict(item) for item in findings],
         }
-        print(_output(report, opts.format))
+        if not _emit(report, opts.format, opts.output):
+            return 2
         return int(fail)
     except ValueError as error:
         report = {"schema_version": SCHEMA_VERSION, "gate": "error", "error": str(error)}
-        print(_output(report, opts.format), file=sys.stdout if opts.format == "json" else sys.stderr)
+        if opts.output:
+            if not _emit(report, opts.format, opts.output):
+                return 2
+        else:
+            print(_output(report, opts.format), file=sys.stdout if opts.format == "json" else sys.stderr)
         return 2

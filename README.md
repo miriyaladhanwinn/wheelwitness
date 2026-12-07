@@ -41,6 +41,8 @@ python demo/make_wheels.py demo-out
 wheelwitness demo-out/demo-1.0-py3-none-any.whl demo-out/demo-1.1-py3-none-any.whl --python 3.10 --python 3.11
 ```
 
+Use `--output report.md` with any `--format` (`text`, `json`, or `markdown`) to write the report to a file. Without `--output`, the report continues to go to stdout.
+
 The demo intentionally exits **1**: the candidate drops a Python target, removes the `demo` CLI entry point, drops an extra, and omits the typing marker. A change in required dependencies is reported for review, not guessed to be breaking.
 
 ## Require files even if an older release already omitted them

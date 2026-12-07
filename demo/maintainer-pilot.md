@@ -34,6 +34,27 @@ Use the published pure-Python Hassette wheel as the baseline and the matching wh
 
 To check the setup before a candidate exists, use the two checksum-pinned public wheels from the [historical Hassette replay](hassette-replay.md). Expect no default-policy blockers for that historical pair and a review warning for the documented rename. The historical replay was run by WheelWitness, not by Hassette; it is not evidence of adoption.
 
+## Trial for required report files (ThreeWToolkit)
+
+The earlier example uses a pin from before the optional `required-paths` input. For a trial of that input, use the following [CI-tested PR commit](https://github.com/miriyaladhanwinn/wheelwitness/actions/runs/47791399901). The feature has since merged to `main`; the older v0.1.3 tag does not include it.
+
+```yaml
+- name: Check required report files
+  id: required-files
+  uses: miriyaladhanwinn/wheelwitness@49ad53f334c199c0bfd3f1c19dfa6ffe7272e3a3
+  with:
+    baseline: dist/threewtoolkit-3.3.0-py3-none-any.whl
+    candidate: ${{ steps.build.outputs.wheel }}
+    required-paths: |
+      ThreeWToolkit/reports/html/report_template.html
+      ThreeWToolkit/reports/latex/beamerthemepetro.sty
+    report-only: "true"
+```
+
+This is an Action step, not a complete workflow. Fetch and verify the baseline first, and pass the built candidate’s real filename (replace the example `steps.build.outputs.wheel` expression if your build step does not provide it). Both wheels should have the same package name and compatible tags. Keep the installed-wheel report rendering test alongside this file presence check.
+
+To reproduce the known failure without waiting for a new release, use the [checksum-verified historical pair](threewtoolkit-replay.md) (3.2.1 as baseline and 3.3.0 as candidate). Expect two `required-path-missing` findings and policy exit code 1, but a successful report-only step. For the repaired candidate, look for zero `required-path-missing` findings; other comparison rules can still report separate findings.
+
 ## Share the outcome
 
 A link to your trial run, release note, or [feedback issue](https://github.com/miriyaladhanwinn/wheelwitness/issues/new) is enough. Tell us whether you found a useful warning, hit a setup problem, or would keep the check for a second release. Please don't attach private wheels.

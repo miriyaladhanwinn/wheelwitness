@@ -15,6 +15,16 @@ Run this as a separate, manually triggered CI job for the first trial. It won't 
 
 This snippet pins the [exact commit verified on GitHub CI](https://github.com/miriyaladhanwinn/wheelwitness/actions/runs/47791399901). Review it before use. Replace the paths and Python targets for your project. Use a separate pair for each platform variant you want to cover. This pin supports the optional `required-paths` input; the older v0.1.3 tag does not. If your project ships templates, schemas, or bundled binaries, start by naming one or two exact installed paths.
 
+## Run a standalone trial with any wheel pair
+
+Use the [complete manual workflow](manual-wheel-pilot.yml) if you'd rather not edit your release job. It will not run on pushes or pull requests.
+
+1. From a trusted run in your own repository, upload one Actions artifact containing the verified previous-release wheel and the candidate wheel at its root. Keep the original filenames and match the platform variant and distribution. Verify the baseline against the release's published checksum before uploading it; this workflow does not fetch, authenticate, or install either wheel.
+2. Copy the example into `.github/workflows/` on your repository's default branch. Under **Actions → WheelWitness release trial → Run workflow**, enter the producer's run ID, the exact artifact name, and both filenames.
+3. Optionally enter one exact required installed file, such as `my_package/templates/report.html`. Check the job summary even if the run passes. Keep your normal build, release, and installed-wheel tests unchanged.
+
+To cover multiple platform variants, run once per pair. For multiple required paths or custom Python targets, use the Action step above in your own workflow.
+
 ## Read the result
 
 | Action output | What it means in report-only mode |

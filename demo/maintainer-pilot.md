@@ -5,7 +5,7 @@ Run this as a separate, manually triggered CI job for the first trial. It won't 
 ```yaml
 - name: Check wheel release changes
   id: wheel-check
-  uses: miriyaladhanwinn/wheelwitness@56da531c3beba168c76db3ce589331a11db4d4be
+  uses: miriyaladhanwinn/wheelwitness@49ad53f334c199c0bfd3f1c19dfa6ffe7272e3a3
   with:
     baseline: dist/example-1.0-py3-none-any.whl
     candidate: dist/example-1.1-py3-none-any.whl
@@ -13,7 +13,7 @@ Run this as a separate, manually triggered CI job for the first trial. It won't 
     report-only: "true"
 ```
 
-This snippet pins the [exact commit verified on GitHub CI](https://github.com/miriyaladhanwinn/wheelwitness/actions/runs/47697074320). Review it before use. Replace the paths and Python targets for your project. Use a separate pair for each platform variant you want to cover.
+This snippet pins the [exact commit verified on GitHub CI](https://github.com/miriyaladhanwinn/wheelwitness/actions/runs/47791399901). Review it before use. Replace the paths and Python targets for your project. Use a separate pair for each platform variant you want to cover. This pin supports the optional `required-paths` input; the older v0.1.3 tag does not. If your project ships templates, schemas, or bundled binaries, start by naming one or two exact installed paths.
 
 ## Read the result
 
@@ -42,7 +42,7 @@ Use a trusted build that already uploaded exactly one original `threewtoolkit-*-
 
 ## Trial for required report files (ThreeWToolkit)
 
-The earlier example uses a pin from before the optional `required-paths` input. For a trial of that input, use the following [CI-tested PR commit](https://github.com/miriyaladhanwinn/wheelwitness/actions/runs/47791399901). The feature has since merged to `main`; the older v0.1.3 tag does not include it.
+This example uses the same tested pin as the quick start above. Add each required installed path on its own line, with exact casing. The check can catch a file that was missing from both releases.
 
 ```yaml
 - name: Check required report files

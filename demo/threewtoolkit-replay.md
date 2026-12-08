@@ -4,6 +4,18 @@ A JOSS reviewer reported that the published 3.3.0 wheel could not render its HTM
 
 After verifying the official PyPI checksums, we inspected the original [3.2.1](https://pypi.org/project/ThreeWToolkit/3.2.1/#files) and [3.3.0](https://pypi.org/project/ThreeWToolkit/3.3.0/#files) wheels without installing or running them. Both omit `ThreeWToolkit/reports/html/report_template.html` and `ThreeWToolkit/reports/latex/beamerthemepetro.sty`. The ordinary comparison reports dependency warnings and passes its default policy. An explicit required-path policy reports both omitted files and exits 1.
 
+### One-command replay
+
+From this checkout, install **WheelWitness only** with `python -m pip install .`, then run:
+
+```sh
+python demo/replay_threewtoolkit.py
+```
+
+The script fetches the two pinned public artifacts to a temporary directory, validates their SHA-256 hashes, and checks that both expected files are reported. It exits 0 when the replay matches the documented result. Add `--wheel-dir /path/to/wheels` for an offline run with original wheel files.
+
+### Manual replay
+
 Download the two matching `py3-none-any` wheels, keep their filenames, and verify SHA-256 against:
 
 ```text

@@ -1,0 +1,79 @@
+name: ThreeWToolkit wheel pilot
+on:
+  workflow_dispatch:
+    inputs:
+      build_run_id:
+        description: Run ID of your trusted candidate build in this repository
+        required: true
+        type: string
+      wheel_artifact:
+        description: Exact artifact name containing one candidate wheel at its root
+        required: true
+        type: string
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  report-only:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Fetch the candidate from its build run
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: ${{ inputs.wheel_artifact }}
+          run-id: ${{ inputs.build_run_id }}
+          github-token: ${{ github.token }}
+          path: candidate
+      - name: Verify the public baseline and locate the candidate
+        id: wheels
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from hashlib import sha256
+          from os import environ
+          from pathlib import Path
+          import re
+          from urllib.request import urlopen
+
+          name = "threewtoolkit-3.3.0-py3-none-any.whl"
+          root = Path("baseline")
+          url = (
+              "https://files.pythonhosted.org/packages/5d/99/"
+              "9e3df5062b85c87cc4293c1295711acf473215008c4734b54ecbbd87d7ac/"
+              + name
+          )
+          expected = "5533ef1f3c82becf4529c15fecc71a72a5357755404348a9285ce49f30aff9e1"
+          limit = 1024 * 1024
+          matches = sorted(Path("candidate").glob("*.whl"))
+          if len(matches) != 1:
+              raise SystemExit("Upload exactly one candidate wheel at the artifact root.")
+          candidate = matches[0]
+          if (not candidate.is_file() or candidate.is_symlink() or not re.fullmatch(
+                  r"threewtoolkit-[A-Za-z0-9_.+!-]+-py3-none-any\.whl",
+                  candidate.name, flags=re.IGNORECASE)):
+              raise SystemExit("Expected an original ThreeWToolkit py3-none-any wheel filename.")
+          with urlopen(url, timeout=20) as stream:
+              body = stream.read(limit + 1)
+          if len(body) > limit or sha256(body).hexdigest() != expected:
+              raise SystemExit("The downloaded baseline does not match the pinned artifact.")
+          root.mkdir(exist_ok=True)
+          base = root / name
+          base.write_bytes(body)
+          with Path(environ["GITHUB_OUTPUT"]).open("a", encoding="utf-8") as output:
+              print(f"baseline={base.as_posix()}", file=output)
+              print(f"candidate={candidate.as_posix()}", file=output)
+          PY
+      - name: Check required files without blocking the release
+        id: wheel-check
+        uses: miriyaladhanwinn/wheelwitness@49ad53f334c199c0bfd3f1c19dfa6ffe7272e3a3
+        with:
+          baseline: ${{ steps.wheels.outputs.baseline }}
+          candidate: ${{ steps.wheels.outputs.candidate }}
+          python-targets: "3.10 3.11 3.12"
+          required-paths: |
+            ThreeWToolkit/reports/html/report_template.html
+            ThreeWToolkit/reports/latex/beamerthemepetro.sty
+          report-only: "true"

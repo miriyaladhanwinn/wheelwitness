@@ -34,6 +34,12 @@ Use the published pure-Python Hassette wheel as the baseline and the matching wh
 
 To check the setup before a candidate exists, use the two checksum-pinned public wheels from the [historical Hassette replay](hassette-replay.md). Expect no default-policy blockers for that historical pair and a review warning for the documented rename. The historical replay was run by WheelWitness, not by Hassette; it is not evidence of adoption.
 
+## Standalone ThreeWToolkit pilot workflow
+
+The [complete manual workflow](threewtoolkit-pilot-workflow.yml) accepts a build run ID and artifact name from the same repository. Copy it into that repository's `.github/workflows/` only if you maintain that repo and want to try it. The workflow must be on the default branch to appear under **Actions → ThreeWToolkit wheel pilot → Run workflow**.
+
+Use a trusted build that already uploaded exactly one original `threewtoolkit-*-py3-none-any.whl` at the artifact root. The workflow fetches the released 3.3.0 baseline with a pinned checksum; it does not build, install, or execute ThreeWToolkit. It writes findings to the job summary without blocking release. Invalid inputs still fail. Keep installed-wheel rendering tests separate.
+
 ## Trial for required report files (ThreeWToolkit)
 
 The earlier example uses a pin from before the optional `required-paths` input. For a trial of that input, use the following [CI-tested PR commit](https://github.com/miriyaladhanwinn/wheelwitness/actions/runs/47791399901). The feature has since merged to `main`; the older v0.1.3 tag does not include it.

@@ -12,7 +12,7 @@ permissions:
   contents: read
 
 jobs:
-  pilot:
+  build:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -20,7 +20,15 @@ jobs:
         with:
           persist-credentials: false
       - name: Build harmless fixture wheels
-        run: python3 demo/make_wheels.py sample-wheel-pair
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          from demo.make_wheels import make_wheel
+
+          root = Path("sample-wheel-pair")
+          for version in ("1.0", "1.1"):
+              make_wheel(root, version)
+          PY
       - name: Upload the wheel pair
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
@@ -28,19 +36,23 @@ jobs:
           path: sample-wheel-pair/*.whl
           if-no-files-found: error
           retention-days: 1
+  pilot:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      # This self-test downloads from its own run, after the producer job ends.
       - name: Download the wheel pair
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: wheel-pair
-          run-id: ${{ github.run_id }}
-          github-token: ${{ github.token }}
           path: .wheel-pair
       - name: Verify the selected filenames
         id: pair
         shell: bash
         env:
-          BASELINE: demo-1.1-py3-none-any.whl
-          CANDIDATE: demo-1.0-py3-none-any.whl
+          BASELINE: demo-1.0-py3-none-any.whl
+          CANDIDATE: demo-1.1-py3-none-any.whl
         run: |
           python3 - <<'PY'
           import os

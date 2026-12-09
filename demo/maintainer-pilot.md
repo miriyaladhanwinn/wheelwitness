@@ -19,7 +19,7 @@ This snippet pins the [exact commit verified on GitHub CI](https://github.com/mi
 
 Use the [complete manual workflow](manual-wheel-pilot.yml) if you'd rather not edit your release job. It will not run on pushes or pull requests.
 
-1. From a trusted run in your own repository, upload one Actions artifact containing the verified previous-release wheel and the candidate wheel at its root. Keep the original filenames and match the platform variant and distribution. Verify the baseline against the release's published checksum before uploading it; this workflow does not fetch, authenticate, or install either wheel.
+1. From a trusted run in your own repository, upload one Actions artifact containing the verified previous-release wheel and the candidate wheel at its root. Keep the original filenames and match the platform variant and distribution. Verify the baseline against the release's published checksum before uploading it; the trial downloads the Actions artifact but does not fetch wheels from PyPI, verify release checksums, or install either wheel.
 2. Copy the example into `.github/workflows/` on your repository's default branch. Under **Actions → WheelWitness release trial → Run workflow**, enter the producer's run ID, the exact artifact name, and both filenames.
 3. Optionally enter one exact required installed file, such as `my_package/templates/report.html`. Check the job summary even if the run passes. Keep your normal build, release, and installed-wheel tests unchanged.
 

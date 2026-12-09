@@ -1,5 +1,6 @@
 from __future__ import annotations
 import json
+import os
 import subprocess
 import sys
 import tempfile
@@ -221,7 +222,8 @@ class WheelWitnessTest(unittest.TestCase):
 
     def cli(self, before, after, *args):
         return subprocess.run([sys.executable,"-m","src.wheelwitness",str(before),str(after),"--format","json",*args],
-                              text=True,capture_output=True)
+                              text=True,capture_output=True,encoding="utf-8",
+                              env={**os.environ, "PYTHONIOENCODING": "utf-8"})
 
     def test_cli_json_and_exit_codes(self):
         before = self.make("1.0")
@@ -283,3 +285,62 @@ class WheelWitnessTest(unittest.TestCase):
         output = _output(report, "markdown")
         self.assertIn("x&#124;y&#92;u000a&lt;tag&gt;", output)
         self.assertNotIn("<tag>", output)
+
+    def test_version_decrease_only_warns_and_exits_zero(self):
+        result = self.cli(self.make("2.0"), self.make("1.0"))
+        self.assertEqual(0, result.returncode)
+        report = json.loads(result.stdout)
+        self.assertEqual("pass", report["gate"])
+        self.assertEqual([("warn", "version-not-increased")],
+                         [(item["severity"], item["rule"]) for item in report["findings"]])
+
+    def test_quiet_prints_only_blockers_and_summary(self):
+        before = self.make("1.0")
+        after = self.make("1.1", requirements=("packaging>=24",))
+        passed = self.cli(before, after, "--format", "text", "--quiet")
+        self.assertEqual(0, passed.returncode)
+        self.assertEqual(["WheelWitness: PASS (0 blocking)"], passed.stdout.splitlines())
+        failed = self.cli(before, after, "--format", "text", "--quiet",
+                          "--require-path", "demo/template.html")
+        self.assertEqual(1, failed.returncode)
+        self.assertIn("required-path-missing", failed.stdout)
+        self.assertNotIn("requirement-added", failed.stdout)
+        strict = self.cli(before, after, "--format", "text", "--quiet", "--strict")
+        self.assertEqual(1, strict.returncode)
+        self.assertIn("requirement-added", strict.stdout)
+        invalid = self.cli(before, self.root / "missing.whl", "--format", "text", "--quiet")
+        self.assertEqual(2, invalid.returncode)
+        self.assertEqual(1, len(invalid.stderr.splitlines()))
+
+    def test_quiet_rejects_structured_formats(self):
+        before, after = self.make("1.0"), self.make("1.1")
+        result = self.cli(before, after, "--quiet")
+        self.assertEqual(2, result.returncode)
+        self.assertIn("--quiet requires --format text", result.stderr)
+
+    def test_output_writes_all_formats_on_pass_and_json_on_failure(self):
+        before, after = self.make("1.0"), self.make("1.1")
+        for style in ("text", "json", "markdown"):
+            with self.subTest(style=style):
+                dest = self.root / (style + ".report")
+                expected = self.cli(before, after, "--format", style)
+                result = self.cli(before, after, "--format", style, "--output", str(dest))
+                self.assertEqual(0, result.returncode, result.stderr)
+                self.assertEqual(expected.stdout, dest.read_text(encoding="utf-8"))
+                self.assertEqual([f"Report written to {dest}"], result.stdout.splitlines())
+        dest = self.root / "failed.json"
+        result = self.cli(before, after, "--require-path", "demo/template.html", "--output", str(dest))
+        self.assertEqual(1, result.returncode)
+        self.assertEqual("fail", json.loads(dest.read_text(encoding="utf-8"))["gate"])
+        dest = self.root / "invalid.json"
+        result = self.cli(before, self.root / "absent.whl", "--output", str(dest))
+        self.assertEqual(2, result.returncode)
+        self.assertEqual("error", json.loads(dest.read_text(encoding="utf-8"))["gate"])
+
+    def test_output_never_overwrites_an_existing_path(self):
+        before, after = self.make("1.0"), self.make("1.1")
+        original = before.read_bytes()
+        result = self.cli(before, after, "--output", str(before))
+        self.assertEqual(2, result.returncode)
+        self.assertEqual(original, before.read_bytes())
+        self.assertIn("cannot write report", result.stderr)

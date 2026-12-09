@@ -43,6 +43,10 @@ wheelwitness demo-out/demo-1.0-py3-none-any.whl demo-out/demo-1.1-py3-none-any.w
 
 The demo intentionally exits **1**: the candidate drops a Python target, removes the `demo` CLI entry point, drops an extra, and omits the typing marker. A change in required dependencies is reported for review, not guessed to be breaking.
 
+For CI logs, `--quiet` (text only) prints a one-line summary and any findings that block the release. To keep a full text, JSON, or Markdown report as a CI artifact, use `--output report.md` with the matching `--format`. Choose a new filename: WheelWitness never overwrites an existing path. The flags are alternatives, not used together.
+
+[Fix common exit-code 2 errors](CONTRIBUTING.md#troubleshooting-exit-code-2).
+
 ## Require files even if an older release already omitted them
 
 A diff can’t flag a file missing from both wheels. Name the exact installed files your release must include:

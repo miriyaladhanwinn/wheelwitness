@@ -1,5 +1,6 @@
 """Run the CLI and publish its report to the GitHub Actions step summary."""
 from contextlib import redirect_stderr, redirect_stdout
+from datetime import date
 from html import escape
 from io import StringIO
 from os import environ
@@ -8,9 +9,17 @@ from pathlib import Path
 from wheelwitness.cli import main as wheelwitness
 
 
+def _valid_replay_date(value: str) -> bool:
+    try:
+        return date.fromisoformat(value).isoformat() == value
+    except ValueError:
+        return False
+
+
 def main() -> int:
     strict = environ.get("WW_STRICT", "false").lower()
     report_only = environ.get("WW_REPORT_ONLY", "false").lower()
+    as_of = environ.get("WW_AS_OF", "")
     before, after = environ.get("WW_BASELINE"), environ.get("WW_CANDIDATE")
     output, errors = StringIO(), StringIO()
     if not before or not after:
@@ -19,8 +28,13 @@ def main() -> int:
     elif strict not in {"true", "false"} or report_only not in {"true", "false"}:
         rc = 2
         errors.write("strict and report-only must be true or false.")
+    elif as_of and not _valid_replay_date(as_of):
+        rc = 2
+        errors.write("as-of must be a valid calendar date in YYYY-MM-DD format.")
     else:
         args = ["--format", "markdown"]
+        if as_of:
+            args.append("--as-of=" + as_of)
         for target in environ.get("WW_PYTHON_TARGETS", "").split():
             args.append("--python=" + target)
         for path in environ.get("WW_REQUIRED_PATHS", "").split("\n"):

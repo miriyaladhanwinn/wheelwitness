@@ -15,6 +15,10 @@ inputs:
     description: Optional path to an exact-match JSON waiver file.
     required: false
     default: ""
+  as-of:
+    description: Optional YYYY-MM-DD date for replaying waiver expiry; defaults to the current UTC date.
+    required: false
+    default: ""
   required-paths:
     description: Optional exact installed file paths required in the candidate, one per line.
     required: false
@@ -48,6 +52,7 @@ runs:
         WW_CANDIDATE: ${{ inputs.candidate }}
         WW_PYTHON_TARGETS: ${{ inputs.python-targets }}
         WW_REQUIRED_PATHS: ${{ inputs.required-paths }}
+        WW_AS_OF: ${{ inputs.as-of }}
         WW_WAIVERS: ${{ inputs.waivers }}
         WW_REPORT_ONLY: ${{ inputs.report-only }}
         WW_STRICT: ${{ inputs.strict }}

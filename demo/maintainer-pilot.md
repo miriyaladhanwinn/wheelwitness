@@ -23,6 +23,22 @@ Use the [complete manual workflow](manual-wheel-pilot.yml) if you'd rather not e
 2. Copy the example into `.github/workflows/` on your repository's default branch. Under **Actions → WheelWitness release trial → Run workflow**, enter the producer's run ID, the exact artifact name, and both filenames.
 3. Optionally enter one exact required installed file, such as `my_package/templates/report.html`. Check the job summary even if the run passes. Keep your normal build, release, and installed-wheel tests unchanged.
 
+If the producer job already has both verified wheels, add this step after it prepares them. Replace the two example filenames with yours. Upload just that pair, not the whole `dist/` directory.
+
+```yaml
+- name: Upload one wheel pair for the trial
+  uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+  with:
+    name: wheel-pair
+    path: |
+      dist/example-1.0-py3-none-any.whl
+      dist/example-1.1-py3-none-any.whl
+    if-no-files-found: error
+    retention-days: 7
+```
+
+On the completed producer run, confirm the `wheel-pair` artifact is listed. Enter the number after `/actions/runs/` from that run’s URL, not the artifact ID or job ID. If the artifact has expired, use a more recent producer run. The [cross-run self-test](https://github.com/miriyaladhanwinn/wheelwitness/actions/runs/48487587319) used synthetic wheels: it reported one missing required file without failing the job, and the same pair passed without the required-file rule. This was not an external maintainer trial.
+
 To cover multiple platform variants, run once per pair. For multiple required paths or custom Python targets, use the Action step above in your own workflow.
 
 ## Read the result

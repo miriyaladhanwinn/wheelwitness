@@ -1,0 +1,74 @@
+name: Verify pilot against a previous build
+on:
+  push:
+    branches: [ci/verify-cross-run-pilot]
+    paths: [.github/workflows/pilot-cross-run-verification.yml]
+permissions:
+  actions: read
+  contents: read
+jobs:
+  pilot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      # One-off verification against the already successful synthetic fixture build.
+      - name: Download the wheel pair
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: wheel-pair
+          run-id: '48362847334'
+          github-token: ${{ github.token }}
+          path: .wheel-pair
+      - name: Verify the selected filenames
+        id: pair
+        shell: bash
+        env:
+          BASELINE: demo-1.0-py3-none-any.whl
+          CANDIDATE: demo-1.1-py3-none-any.whl
+        run: |
+          python3 - <<'PY'
+          import os
+          import re
+          from pathlib import Path
+
+          root = Path(".wheel-pair")
+          names = {"baseline": os.environ["BASELINE"], "candidate": os.environ["CANDIDATE"]}
+          if len(set(names.values())) != 2:
+              raise SystemExit("Choose two different wheel filenames.")
+          files = {}
+          for role, name in names.items():
+              if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.!+-]*\.whl", name):
+                  raise SystemExit(f"Enter an original {role} wheel filename, not a path.")
+              path = root / name
+              if path.is_symlink() or not path.is_file():
+                  raise SystemExit(f"The {role} wheel is not a regular file at the artifact root.")
+              files[role] = path
+          if {path.name for path in root.glob("*.whl")} != set(names.values()):
+              raise SystemExit("Use an artifact with exactly the two selected wheels at its root.")
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
+              for role, path in files.items():
+                  print(f"{role}={path.as_posix()}", file=output)
+          PY
+      - name: Compare in report-only mode
+        id: wheel-check
+        uses: miriyaladhanwinn/wheelwitness@49ad53f334c199c0bfd3f1c19dfa6ffe7272e3a3
+        with:
+          baseline: ${{ steps.pair.outputs.baseline }}
+          candidate: ${{ steps.pair.outputs.candidate }}
+          required-paths: demo/templates/report.html
+          report-only: "true"
+      - name: Check that the same pair passes without the required-file rule
+        id: control
+        uses: miriyaladhanwinn/wheelwitness@49ad53f334c199c0bfd3f1c19dfa6ffe7272e3a3
+        with:
+          baseline: ${{ steps.pair.outputs.baseline }}
+          candidate: ${{ steps.pair.outputs.candidate }}
+          report-only: "true"
+      - name: Verify report-only result and control
+        shell: bash
+        env:
+          TRIAL_EXIT: ${{ steps.wheel-check.outputs.exit-code }}
+          CONTROL_EXIT: ${{ steps.control.outputs.exit-code }}
+        run: |
+          test "$TRIAL_EXIT" = 1
+          test "$CONTROL_EXIT" = 0

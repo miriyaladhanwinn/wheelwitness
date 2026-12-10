@@ -1,0 +1,52 @@
+name: Build release artifacts
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, ci/release-artifacts]
+    paths:
+      - ".github/workflows/release-artifacts.yml"
+      - "pyproject.toml"
+      - "src/**"
+      - "README.md"
+      - "LICENSE"
+      - "MANIFEST.in"
+      - "demo/make_wheels.py"
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Build and inspect distributions
+        run: |
+          python -m pip install build twine
+          python -m build
+          python -m twine check --strict dist/*
+          (cd dist && sha256sum -- *.whl *.tar.gz > SHA256SUMS && sha256sum -c SHA256SUMS)
+      - name: Smoke-test the installed wheel
+        shell: bash
+        run: |
+          python -m venv "$RUNNER_TEMP/wheelwitness-smoke"
+          venv="$RUNNER_TEMP/wheelwitness-smoke/bin"
+          "$venv/python" -m pip install dist/*.whl
+          expected="$("$venv/python" -c 'from importlib.metadata import version; print(version("wheelwitness"))')"
+          test "$("$venv/wheelwitness" --version)" = "$expected"
+          python demo/make_wheels.py "$RUNNER_TEMP/ww-demo"
+          cd "$RUNNER_TEMP"
+          status=0
+          "$venv/wheelwitness" ww-demo/demo-1.0-py3-none-any.whl ww-demo/demo-1.1-py3-none-any.whl --format json --output wheelwitness-report.json || status=$?
+          test "$status" -eq 1
+          "$venv/python" -c 'import json; from pathlib import Path; report = json.loads(Path("wheelwitness-report.json").read_text()); assert report["gate"] == "fail"; assert any(f["rule"] == "entry-point-removed" for f in report["findings"])'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wheelwitness-distributions
+          path: dist/
+          if-no-files-found: error
+          retention-days: 14

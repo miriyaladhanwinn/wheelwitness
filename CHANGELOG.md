@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.4 (unreleased)
+
+- Add text-only `--quiet` for CI and `--output` for saving full reports without overwriting existing files.
+- Cover version decreases as warnings; document how to resolve incompatible wheel pairs.
+- Keep the installed CLI version aligned with distribution metadata.
+- Based on ideas and examples from [md1qamar](https://github.com/md1qamar) ([#7–#10](https://github.com/miriyaladhanwinn/wheelwitness/pulls?q=is%3Apr+author%3Amd1qamar)) and [Abdulrehman1978](https://github.com/Abdulrehman1978) ([#11](https://github.com/miriyaladhanwinn/wheelwitness/pull/11)).
+
 ## 0.1.3
 
 - Add opt-in required candidate file checks to the CLI and GitHub Action, including files missing from both releases.

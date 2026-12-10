@@ -1,15 +1,15 @@
 # WheelWitness
-[![CI](https://github.com/miriyaladhanwinn/wheelwitness/actions/workflows/check.yml/badge.svg)](https://github.com/miriyaladhanwinn/wheelwitness/actions/workflows/check.yml) [![Python](https://img.shields.io/badge/python-3.10%2B-blue.svg)](https://www.python.org/downloads/) [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
-![WheelWitness demo: catching a release regression](demo/demo.gif)
+[![CI](https://github.com/miriyaladhanwinn/wheelwitness/actions/workflows/check.yml/badge.svg)](https://github.com/miriyaladhanwinn/wheelwitness/actions/workflows/check.yml) [![Python](https://img.shields.io/badge/python-3.10%2B-blue.svg)](https://www.python.org/downloads/) [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](https://github.com/miriyaladhanwinn/wheelwitness/blob/main/LICENSE)
+![WheelWitness demo: catching a release regression](https://raw.githubusercontent.com/miriyaladhanwinn/wheelwitness/main/demo/demo.gif)
 
 **Catch release regressions in the Python wheels your users will actually install.** Compare the last published wheel with a candidate wheel in CI. WheelWitness flags dropped Python targets, compatibility tags, CLI or plugin entry points, extras, and typing markers. It never imports, installs, extracts, or runs the compared wheels.
 
 ## See it catch a real release regression
 
-A macOS ARM64 wheel for MLX shipped without eight type-stub files even though it still contained `py.typed`. WheelWitness blocked the affected wheel and passed the repaired wheel under the default policy. [Replay the public artifacts with verified checksums](demo/public-releases.md).
+A macOS ARM64 wheel for MLX shipped without eight type-stub files even though it still contained `py.typed`. WheelWitness blocked the affected wheel and passed the repaired wheel under the default policy. [Replay the public artifacts with verified checksums](https://github.com/miriyaladhanwinn/wheelwitness/blob/main/demo/public-releases.md).
 
-- **Try it on your release:** [Run one comparison in report-only mode](demo/maintainer-pilot.md). Keep your usual install tests and enable blocking only after your team reviews the findings.
-- **Verify maintenance:** [Read what changed](CHANGELOG.md), [inspect the cross-platform CI run](https://github.com/miriyaladhanwinn/wheelwitness/actions/runs/47628858250), or [contribute a reproducible wheel pair](CONTRIBUTING.md).
+- **Try it on your release:** [Run one comparison in report-only mode](https://github.com/miriyaladhanwinn/wheelwitness/blob/main/demo/maintainer-pilot.md). Keep your usual install tests and enable blocking only after your team reviews the findings.
+- **Verify maintenance:** [Read what changed](https://github.com/miriyaladhanwinn/wheelwitness/blob/main/CHANGELOG.md), [inspect the cross-platform CI run](https://github.com/miriyaladhanwinn/wheelwitness/actions/runs/47628858250), or [contribute a reproducible wheel pair](https://github.com/miriyaladhanwinn/wheelwitness/blob/main/CONTRIBUTING.md).
 - **Evidence status:** The MLX and Hassette cases are our own historical replays, not independent adoption. If you use the check on a release, a public workflow, release note, or issue comment is the most useful way to show what happened.
 
 ## Why compare wheels?
@@ -43,6 +43,10 @@ wheelwitness demo-out/demo-1.0-py3-none-any.whl demo-out/demo-1.1-py3-none-any.w
 
 The demo intentionally exits **1**: the candidate drops a Python target, removes the `demo` CLI entry point, drops an extra, and omits the typing marker. A change in required dependencies is reported for review, not guessed to be breaking.
 
+For CI logs, `--quiet` (text only) prints a one-line summary and any findings that block the release. To keep a full text, JSON, or Markdown report as a CI artifact, use `--output report.md` with the matching `--format`. Choose a new filename: WheelWitness never overwrites an existing path. The flags are alternatives, not used together.
+
+[Fix common exit-code 2 errors](https://github.com/miriyaladhanwinn/wheelwitness/blob/main/CONTRIBUTING.md#troubleshooting-exit-code-2).
+
 ## Require files even if an older release already omitted them
 
 A diff can’t flag a file missing from both wheels. Name the exact installed files your release must include:
@@ -63,7 +67,7 @@ required-paths: |
 
 Use case-sensitive installed paths with forward slashes, not source-tree paths or glob patterns.
 Missing files are policy failures (`required-path-missing`). Report-only mode still reports the failures without blocking; invalid paths still fail the step.
-See the [ThreeWToolkit replay](demo/threewtoolkit-replay.md) for a real-world example.
+See the [ThreeWToolkit replay](https://github.com/miriyaladhanwinn/wheelwitness/blob/main/demo/threewtoolkit-replay.md) for a real-world example.
 
 ## Release policy
 
@@ -102,7 +106,7 @@ Pass `--waivers path.json`. Waived findings stay visible. Expired waivers do not
 
 ## GitHub Actions
 
-[Try the reusable check on one release](demo/maintainer-pilot.md). Start in report-only mode and switch on enforcement when the findings match what your team wants to gate.
+[Try the reusable check on one release](https://github.com/miriyaladhanwinn/wheelwitness/blob/main/demo/maintainer-pilot.md). Start in report-only mode and switch on enforcement when the findings match what your team wants to gate.
 
 ## Maintainer workflow
 
@@ -111,10 +115,10 @@ Pass `--waivers path.json`. Waived findings stay visible. Expired waivers do not
 3. Review warnings, fix accidental breakage, and document intentional exceptions.
 4. Run real installation and runtime tests as before.
 
-See [the GitHub Actions example](demo/release-gate.yml), [contributing guide](CONTRIBUTING.md), and [first release notes](CHANGELOG.md). Project code is [MIT-licensed](LICENSE).
+See [the GitHub Actions example](https://github.com/miriyaladhanwinn/wheelwitness/blob/main/demo/release-gate.yml), [contributing guide](https://github.com/miriyaladhanwinn/wheelwitness/blob/main/CONTRIBUTING.md), and [first release notes](https://github.com/miriyaladhanwinn/wheelwitness/blob/main/CHANGELOG.md). Project code is [MIT-licensed](https://github.com/miriyaladhanwinn/wheelwitness/blob/main/LICENSE).
 
 ## Real release replay
 
-[Reproduce the MLX missing-stubs regression](demo/public-releases.md) using three checksum-verified PyPI wheels. WheelWitness blocks the affected release and permits the repaired release under the default policy. This is a historical replay, not a claim that the MLX project uses WheelWitness.
+[Reproduce the MLX missing-stubs regression](https://github.com/miriyaladhanwinn/wheelwitness/blob/main/demo/public-releases.md) using three checksum-verified PyPI wheels. WheelWitness blocks the affected release and permits the repaired release under the default policy. This is a historical replay, not a claim that the MLX project uses WheelWitness.
 
-[See the Hassette release replay](demo/hassette-replay.md) for a documented intentional rename and a concrete example of why report noise matters.
+[See the Hassette release replay](https://github.com/miriyaladhanwinn/wheelwitness/blob/main/demo/hassette-replay.md) for a documented intentional rename and a concrete example of why report noise matters.

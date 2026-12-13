@@ -1,0 +1,212 @@
+.lesson {
+  max-width: 780px;
+  margin: 44px auto 64px;
+  font-size: 17px;
+  line-height: 1.7;
+  color: #273951;
+}
+.lesson .eyebrow {
+  font-size: 12px;
+  color: var(--blue);
+  letter-spacing: 1.6px;
+  text-transform: uppercase;
+  font-weight: 700;
+}
+.lesson h1 {
+  color: var(--ink);
+  margin: 12px 0 0;
+  font-size: clamp(32px, 4.25vw, 50px);
+  letter-spacing: -0.04em;
+  line-height: 1.08;
+}
+.lesson .lead {
+  font-size: clamp(17px, 1.6vw, 20px);
+  margin-top: 18px;
+  line-height: 1.5;
+  color: #425470;
+}
+.lesson a {
+  display: inline;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.lesson h2 {
+  color: var(--ink);
+  margin: 36px 0 11px;
+  font-size: 25px;
+}
+.lesson p {
+  margin: 12px 0;
+}
+.lesson code {
+  border-radius: 4px;
+  padding: 2px 4px;
+  background: #e7edf7;
+  color: #1e3673;
+  font-size: 0.88em;
+}
+.lesson pre {
+  background: #112544;
+  border-radius: 12px;
+  white-space: pre;
+  margin: 18px 0;
+  overflow-x: auto;
+  padding: 18px 22px;
+  line-height: 1.4;
+}
+.lesson pre code,
+.change code {
+  color: white;
+  background: none;
+  padding: 0;
+  overflow-wrap: normal;
+  font-size: 14px;
+}
+.lesson .links {
+  font-size: 15px;
+  gap: 18px;
+  margin: 18px 0 34px;
+}
+.lesson .links a {
+  color: var(--blue);
+  font-size: 15px;
+}
+.lesson .links a.primary {
+  color: white;
+}
+.lesson .primary {
+  border-radius: 9px;
+  display: inline-flex;
+  text-decoration: none;
+  padding: 10px 16px;
+}
+.lesson figure {
+  margin: 26px 0 8px;
+}
+.change {
+  background: radial-gradient(circle at 75% 0, #245289, #111f3d 76%);
+  color: #fff;
+  padding: 26px 6%;
+  border-radius: 15px;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 10px;
+  text-align: center;
+}
+.change div {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  align-items: center;
+}
+.change code {
+  display: block;
+  font-size: clamp(18px, 2.2vw, 26px);
+  font-weight: 600;
+  line-height: 1.65;
+}
+.change mark {
+  color: #ffdfc6;
+  background: #f6a25533;
+  padding: 4px 5px;
+  border-radius: 6px;
+}
+.change div:last-child mark {
+  color: #aefbe1;
+  background: #4ad9a32e;
+}
+.change div span {
+  color: #cbdbf6;
+  font-size: 14px;
+}
+.change > span {
+  color: #c9ddff;
+  font-size: 28px;
+}
+.change strong {
+  font-size: 15px;
+}
+.lesson figcaption,
+.lesson caption {
+  color: var(--muted);
+  font-size: 14px;
+  text-align: left;
+  margin: 9px 0;
+}
+.lesson table {
+  width: 100%;
+  border: 1px solid var(--line);
+  border-collapse: collapse;
+  background: white;
+  color: var(--ink);
+  font-size: 15px;
+  line-height: 1.5;
+}
+.lesson th,
+.lesson td {
+  border-bottom: 1px solid var(--line);
+  padding: 12px 14px;
+  text-align: left;
+  vertical-align: top;
+}
+.lesson thead th {
+  background: #ebf1f9;
+}
+.lesson aside {
+  margin-top: 28px;
+  padding: 20px 24px;
+  background: #e9f1ff;
+  border-radius: 12px;
+}
+.lesson aside h2 {
+  margin: 0;
+  font-size: 21px;
+}
+.lesson aside p {
+  margin-bottom: 0;
+  font-size: 16px;
+}
+@media (max-width: 600px) {
+  .lesson {
+    font-size: 16px;
+    margin: 26px auto 40px;
+  }
+  .lesson h2 {
+    font-size: 22px;
+  }
+  .lesson pre {
+    padding: 14px;
+  }
+  .lesson pre code {
+    font-size: 12px;
+  }
+  .change {
+    padding: 16px 6px;
+    gap: 4px;
+  }
+  .change code {
+    font-size: clamp(12px, 3.5vw, 17px);
+  }
+  .change div span,
+  .change strong {
+    font-size: 12px;
+  }
+  .change > span {
+    font-size: 16px;
+  }
+  .change mark {
+    padding: 4px 1px;
+  }
+  .lesson th,
+  .lesson td {
+    padding: 8px 6px;
+    font-size: 13px;
+  }
+  .lesson .links {
+    gap: 12px;
+  }
+  .lesson aside {
+    padding: 15px 16px;
+  }
+}

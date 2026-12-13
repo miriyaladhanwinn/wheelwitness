@@ -8,6 +8,29 @@
       content="Compare Python wheels and release matrices locally. Explore verified packaging changes or inspect your own files without uploading them."
     />
     <meta name="referrer" content="no-referrer" />
+    <link
+      rel="canonical"
+      href="https://miriyaladhanwinn.github.io/wheelwitness/"
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="WheelWitness · Compare Python wheels" />
+    <meta
+      property="og:description"
+      content="Catch missing platforms, commands and type stubs. Run a comparison locally in your browser or try a historical release."
+    />
+    <meta
+      property="og:url"
+      content="https://miriyaladhanwinn.github.io/wheelwitness/"
+    />
+    <meta
+      property="og:image"
+      content="https://miriyaladhanwinn.github.io/wheelwitness/preview.png"
+    />
+    <meta
+      property="og:image:alt"
+      content="WheelWitness showing eight missing type stubs in a historical MLX release"
+    />
+    <meta name="twitter:card" content="summary_large_image" />
     <meta
       http-equiv="Content-Security-Policy"
       content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'"
@@ -110,7 +133,7 @@
           </button>
         </div>
       </section>
-      <section id="local" hidden aria-label="Compare your own files">
+      <section id="localPanel" hidden aria-label="Compare your own files">
         <div class="local-top">
           <h2>Choose two releases</h2>
           <label class="check"
@@ -181,6 +204,7 @@
       <p id="progress" role="status" aria-live="polite">
         Loading verified examples…
       </p>
+      <p id="spoken" class="sr-only" role="status" aria-atomic="true"></p>
       <div id="report" hidden>
         <section class="summary" aria-label="Release decision" tabindex="-1">
           <div class="content">
@@ -192,6 +216,9 @@
             <p id="explanation"></p>
             <div class="links">
               <button id="other" class="toggle"></button>
+              <a id="abi" hidden href="#autobahn-abi"
+                >Change baseline to 26.6.2</a
+              >
               <a id="story"
                 >Read case study <svg><use href="#external" /></svg
               ></a>
@@ -205,6 +232,15 @@
             </div>
           </div>
         </section>
+        <details id="coverage" hidden>
+          <summary id="coverageTitle"></summary>
+          <div id="tagsChanged"></div>
+          <p class="fine">
+            One wheel can advertise several tags. View the complete filenames
+            and matched pairs in the JSON report.
+            <a href="./wheel-tags.html">How wheel tags work</a>
+          </p>
+        </details>
         <details id="ci" hidden>
           <summary>Use this check in GitHub Actions</summary>
           <p class="fine">
@@ -263,6 +299,11 @@
     <footer class="wrap">
       <span>WheelWitness · MIT</span>
       <div>
+        <a href="./wheel-tags.html">Wheel tag guide</a>
+        <a
+          href="https://github.com/miriyaladhanwinn/wheelwitness/blob/main/demo/pypi-trial.md"
+          >Try a PyPI package</a
+        >
         <a
           href="https://github.com/miriyaladhanwinn/wheelwitness/issues/new?template=release_trial.md"
           >Share feedback</a

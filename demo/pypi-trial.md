@@ -20,6 +20,8 @@ For unpublished or sensitive builds, use the [local CLI](../README.md#quick-star
 
 A **tag filter** selects wheels that advertise one exact expanded tag on both sides. It can reduce download size. A **required tag** checks the candidate’s coverage. To diagnose a missing build, leave the filter empty and set `required_tag`. Filtering out every wheel on one side gives an input error. A compressed wheel retains all its advertised tags, even when selected by just one.
 
+See example runs for [packaging](https://github.com/miriyaladhanwinn/wheelwitness/actions/runs/49132048870), [MLX with missing stubs](https://github.com/miriyaladhanwinn/wheelwitness/actions/runs/49132052378) and [the restored wheel](https://github.com/miriyaladhanwinn/wheelwitness/actions/runs/49132055822). All three workflows finished successfully. Their underlying policy exit codes were 0, 1 and 0.
+
 ## Run locally
 
 Use a checkout and Python 3.10+ in a virtual environment.

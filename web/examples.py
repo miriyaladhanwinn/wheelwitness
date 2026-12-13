@@ -15,10 +15,9 @@ from build import verified  # sibling web/build.py
 ROOT = Path(__file__).resolve().parents[1]
 OUTPUT = ROOT / "web/public/examples.json"
 CASES = {
-    "mlx": ("0.31.2", ("0.32.0", "0.32.1"), ["--python", "3.12"]),
+    "mlx": ((("0.31.2", "0.32.0"), ("0.31.2", "0.32.1")), ["--python", "3.12"]),
     "autobahn": (
-        "25.12.2",
-        ("26.6.1", "26.7.1"),
+        (("25.12.2", "26.6.1"), ("25.12.2", "26.7.1"), ("26.6.2", "26.7.1")),
         [
             "--matrix",
             "--require-tag",
@@ -28,8 +27,7 @@ CASES = {
         ],
     ),
     "threewtoolkit": (
-        "3.3.0",
-        ("3.4.0",),
+        (("3.3.0", "3.4.0"),),
         [
             "--require-path",
             "ThreeWToolkit/reports/html/report_template.html",
@@ -37,7 +35,7 @@ CASES = {
             "ThreeWToolkit/reports/latex/beamerthemepetro.sty",
         ],
     ),
-    "hassette": ("0.68.0", ("0.69.0",), []),
+    "hassette": ((("0.68.0", "0.69.0"),), []),
 }
 
 
@@ -58,10 +56,10 @@ def reports(source: Path, assets: Path | None) -> dict:
             "import sys; sys.path[:0]=sys.argv[1:3]; from wheelwitness.cli import main; "
             "raise SystemExit(main(sys.argv[3:]))"
         )
-        for case, (old, versions, flags) in CASES.items():
+        for case, (pairs, flags) in CASES.items():
             result[case] = []
             inputs = {}
-            for version in (old, *versions):
+            for version in sorted({version for pair in pairs for version in pair}):
                 root = source / case / version
                 files = pins[case][version]
                 expected = {p["url"].rsplit("/", 1)[1]: p["sha256"] for p in files}
@@ -74,7 +72,7 @@ def reports(source: Path, assets: Path | None) -> dict:
                 inputs[version] = (
                     root if "--matrix" in flags else root / next(iter(expected))
                 )
-            for new in versions:
+            for old, new in pairs:
                 process = subprocess.run(
                     [
                         sys.executable,

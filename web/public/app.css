@@ -341,7 +341,7 @@ h2 {
   flex-wrap: wrap;
 }
 .links:empty,
-.links:has([hidden] + [hidden]) {
+.links:not(:has(> :not([hidden]))) {
   display: none;
 }
 .links a,
@@ -445,7 +445,7 @@ h2 {
   min-width: 0;
 }
 .table,
-#local,
+#localPanel,
 .article {
   border: 1px solid var(--line);
   border-radius: 13px;
@@ -552,7 +552,7 @@ footer div {
 footer a {
   color: #455a7d;
 }
-#local,
+#localPanel,
 .article {
   padding: 26px;
 }
@@ -628,6 +628,7 @@ footer a {
   font-weight: 620;
   cursor: pointer;
 }
+#coverage,
 #ci {
   margin-top: 14px;
   border-radius: 11px;
@@ -636,6 +637,7 @@ footer a {
   padding: 14px 19px;
   font-size: 14px;
 }
+#coverage summary,
 #ci summary {
   font-weight: 650;
   color: var(--blue);
@@ -904,7 +906,7 @@ small {
   footer div {
     gap: 12px;
   }
-  #local,
+  #localPanel,
   .article {
     padding: 16px;
   }
@@ -957,5 +959,50 @@ small {
     transition:
       background-color 0.15s,
       border-color 0.15s;
+  }
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+#coverage .fine {
+  margin-bottom: 0;
+}
+#coverage a {
+  display: inline;
+}
+#tagsChanged {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
+  gap: 14px;
+}
+#tagsChanged div {
+  min-width: 0;
+  padding: 13px;
+  margin-top: 14px;
+  background: #f5f8fc;
+  border-radius: 9px;
+}
+#tagsChanged code {
+  display: block;
+  margin-top: 6px;
+  font-size: 12px;
+}
+#tagsChanged .missing {
+  color: #a2222f;
+}
+#tagsChanged .added {
+  color: #146047;
+}
+@media (max-width: 680px) {
+  #tagsChanged {
+    gap: 0;
+  }
+  #coverage summary {
+    font-size: 13px;
   }
 }

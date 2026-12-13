@@ -111,7 +111,9 @@ def stage(project: str, before: str, after: str, output: Path, tag: str = "") ->
                 if len(data) != item["size"] or hashlib.sha256(data).hexdigest() != item["sha256"]:
                     raise ValueError(f"Size or SHA-256 mismatch for {item['filename']}")
                 (folder / item["filename"]).write_bytes(data)
-        (root / "manifest.json").write_text(json.dumps(manifest, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+        (root / "manifest.json").write_text(
+            json.dumps(manifest, indent=2, sort_keys=True) + "\n", encoding="utf-8", newline="\n"
+        )
         output.mkdir()
         for path in root.iterdir():
             path.rename(output / path.name)

@@ -46,6 +46,7 @@ class PyPITrialTest(unittest.TestCase):
         self.assertEqual(self.fetch.call_args_list[0].args[0], "https://pypi.org/pypi/demo-pkg/1/json")
         self.assertEqual(self.fetch.call_count, 4)
         self.assertEqual(manifest, json.loads((self.output / "manifest.json").read_text(encoding="utf-8")))
+        self.assertNotIn(b"\r", (self.output / "manifest.json").read_bytes())
         self.assertEqual(manifest["previous"]["skipped"], {"other_tags": 1, "yanked": 1})
         self.assertEqual(manifest["tag"], "py3-none-any")
         for side in ("previous", "candidate"):

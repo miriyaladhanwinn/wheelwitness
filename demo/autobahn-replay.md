@@ -1,5 +1,7 @@
 # When an entire wheel is missing
 
+[Inspect the five-wheel comparison](https://miriyaladhanwinn.github.io/wheelwitness/#autobahn-abi) · [Learn how to read a compatibility tag](https://miriyaladhanwinn.github.io/wheelwitness/wheel-tags.html)
+
 [Autobahn issue #1848](https://github.com/crossbario/autobahn-python/issues/1848) describes a wheel-only installation pipeline that could not find the Linux ARM64 CPython 3.12 build for 25.12.2. The [upstream change](https://github.com/crossbario/autobahn-python/pull/1861) expanded the release matrix.
 
 We inspected the **21 manylinux AArch64 wheels** published for the five versions below. This is a scoped replay of public artifacts. It does not cover every platform, emulate pip or establish that Autobahn uses WheelWitness.

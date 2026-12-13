@@ -1,6 +1,6 @@
 # Browser comparison
 
-[Explore an example](https://miriyaladhanwinn.github.io/wheelwitness/#mlx) or [compare local wheels](https://miriyaladhanwinn.github.io/wheelwitness/#local). The first view renders six saved reports across four projects without downloading Python. The local tab runs the released Python CLI in a Web Worker, even for the synthetic sample. It also builds a report-only Action step from the selected filenames and policy.
+[Explore an example](https://miriyaladhanwinn.github.io/wheelwitness/#mlx) or [compare local wheels](https://miriyaladhanwinn.github.io/wheelwitness/#local). The first view renders seven saved reports across four projects without downloading Python. The local tab runs the released Python CLI in a Web Worker, even for the synthetic sample. It also builds a report-only Action step from the selected filenames and policy.
 
 ## Rebuild the site
 
@@ -34,7 +34,7 @@ npm ci --prefix web --ignore-scripts --no-audit --no-fund
 node web/smoke.mjs http://127.0.0.1:8000/ matrix-demo
 ```
 
-The [Pages workflow](../.github/workflows/pages.yml) checks the engine against CPython, then exercises the UI in Chrome. Only the main branch in the upstream repository can publish. Pull requests and forks can test changes without deploying them.
+The [Pages workflow](../.github/workflows/pages.yml) checks the engine against CPython, then exercises the UI in Chrome. Pass `_site` as a third argument to `web/smoke.mjs` to generate the two social preview screenshots from public examples as CI does. Only the main branch in the upstream repository can publish. Pull requests and forks can test changes without deploying them.
 
 ## Refresh case studies
 

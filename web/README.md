@@ -2,6 +2,12 @@
 
 [Explore an example](https://miriyaladhanwinn.github.io/wheelwitness/#mlx) or [compare local wheels](https://miriyaladhanwinn.github.io/wheelwitness/#local). The first view renders seven saved reports across four projects without downloading Python. The local tab runs the released Python CLI in a Web Worker, even for the synthetic sample. It also builds a report-only Action step from the selected filenames and policy.
 
+## Public PyPI trial
+
+The [public release page](https://miriyaladhanwinn.github.io/wheelwitness/pypi.html) is separate from local file selection. Opening a link only populates public inputs. A preview fetches version-specific metadata from PyPI. Only a second click downloads wheels from files.pythonhosted.org. Requests omit credentials and referrers and reject redirects. Tag-only results come from filenames. The full check verifies every selected file against PyPI before running the released matrix checker.
+
+The build bundles [the shared file selector](../demo/pypi_manifest.py) and [its browser interface](pypi_bridge.py) in a separate archive. Only the public worker loads it. Keep public PyPI requests out of the local page and worker. The two paths deliberately share the checker and comparison limits. Use the [trial guide](../demo/pypi-trial.md) to check a real package.
+
 ## Rebuild the site
 
 From the repository root with Python 3.14, use a new output directory.
@@ -34,7 +40,7 @@ npm ci --prefix web --ignore-scripts --no-audit --no-fund
 node web/smoke.mjs http://127.0.0.1:8000/ matrix-demo
 ```
 
-The [Pages workflow](../.github/workflows/pages.yml) checks the engine against CPython, then exercises the UI in Chrome. Pass `_site` as a third argument to `web/smoke.mjs` to generate the two social preview screenshots from public examples as CI does. Only the main branch in the upstream repository can publish. Pull requests and forks can test changes without deploying them.
+The [Pages workflow](../.github/workflows/pages.yml) checks the engine against CPython, then exercises the UI in Chrome. PyPI requests use synthetic responses in both suites. The tests check for requests before consent, invalid hashes, oversized downloads, tag filtering and stale results. Pass `_site` as a third argument to `web/smoke.mjs` to generate the three social preview screenshots from public examples as CI does. Only the main branch in the upstream repository can publish. Pull requests and forks can test changes without deploying them.
 
 ## Refresh case studies
 

@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readdir, readFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { chromium } from "playwright-core";
+import { entry, documentFor } from "./trial-test.mjs";
 
 const [base, matrix, output] = process.argv.slice(2);
 const browser = await chromium.launch({ channel: "chrome", headless: true });
@@ -14,6 +15,8 @@ try {
     viewport: { width: 1280, height: 720 },
   });
   const page = await context.newPage();
+  const publicFiles = new Map();
+  const pypiRequests = [];
   const el = (id) => page.locator("#" + id);
   const click = (id) => el(id).click();
   const expectText = async (id, text) => {
@@ -35,6 +38,10 @@ try {
   context.on("request", (request) => {
     const url = new URL(request.url());
     if (url.protocol === "blob:") return;
+    if (request.method() === "GET" && publicFiles.has(url.href)) {
+      pypiRequests.push(url.href);
+      return;
+    }
     if (
       request.method() !== "GET" ||
       url.origin !== new URL(base).origin ||
@@ -174,6 +181,83 @@ try {
   assert.equal(licenses.length, 6);
   for (const license of licenses)
     assert.ok((await context.request.get(license)).ok(), license);
+
+  // Intercept all PyPI traffic with synthetic input on its own page. A shared
+  // link only fills in the form. Only an explicit second click fetches wheels.
+  const index = "https://pypi.org/pypi/demo/";
+  for (const version of ["1.0", "1.1"]) {
+    const name = "demo-" + version + "-py3-none-any.whl";
+    const bytes = await (
+      await context.request.get(base + "sample/" + name)
+    ).body();
+    const file = entry(name, bytes);
+    publicFiles.set(
+      index + version + "/json",
+      JSON.stringify(documentFor(version, [file])),
+    );
+    publicFiles.set(file.url, bytes);
+  }
+  await context.route(/^https:\/\//, async (route) => {
+    const body = publicFiles.get(route.request().url());
+    if (!body) return route.abort();
+    await route.fulfill({
+      status: 200,
+      body,
+      headers: { "Access-Control-Allow-Origin": "*" },
+      contentType:
+        typeof body === "string"
+          ? "application/json"
+          : "application/octet-stream",
+    });
+  });
+  await page.goto(base + "pypi.html");
+  await noOverflow();
+  if (output) {
+    await page.setViewportSize({ width: 1280, height: 720 });
+    await page.screenshot({
+      path: resolve(output, "pypi.png"),
+      clip: { x: 0, y: 0, width: 1280, height: 640 },
+    });
+    await page.setViewportSize({ width: 360, height: 760 });
+  }
+  await page.locator('[data-pick="mlx"]').click();
+  assert.equal(await el("tag").inputValue(), "cp312-cp312-macosx_15_0_arm64");
+  await noOverflow();
+  await page.goto(base + "pypi.html#project=demo&before=1.0&after=1.1");
+  await page.locator('[data-pick="mlx"][aria-pressed="false"]').waitFor();
+  assert.equal(await el("project").inputValue(), "demo");
+  assert.deepEqual(pypiRequests, []);
+  await click("preview");
+  await el("overview").waitFor({ timeout: 60000 });
+  await expectText("count", "1 → 1");
+  await expectText("shared", "1");
+  assert.deepEqual([...pypiRequests].sort(), [
+    index + "1.0/json",
+    index + "1.1/json",
+  ]);
+  await noOverflow();
+  const manifestEvent = page.waitForEvent("download");
+  await click("manifest");
+  const manifest = JSON.parse(
+    await readFile(await (await manifestEvent).path(), "utf8"),
+  );
+  assert.equal(manifest.project, "demo");
+  assert.equal(
+    manifest.previous.files[0].filename,
+    "demo-1.0-py3-none-any.whl",
+  );
+  await click("inspect");
+  await completed();
+  assert.match(await el("verdict").innerText(), /Blocked/);
+  assert.match(await el("findings").innerText(), /entry-point-removed/);
+  assert.equal(pypiRequests.length, 4);
+  await noOverflow();
+  await el("after").fill("1.0");
+  assert.equal(await el("overview").isVisible(), false);
+  assert.equal(await el("report").isVisible(), false);
+  await click("preview");
+  await expectText("progress", "Choose two different versions");
+  assert.equal(pypiRequests.length, 4);
   assert.deepEqual(errors, []);
   console.log(
     "Passed examples, filters, local worker, report export, matrix repair, viewport, privacy and licenses.",

@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="referrer" content="no-referrer" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'"
+    />
+    <title>Compare public PyPI releases · WheelWitness</title>
+    <meta
+      name="description"
+      content="Compare platform tags on two PyPI releases. Inspect verified wheel files in your browser for missing commands, type stubs and data files."
+    />
+    <link
+      rel="canonical"
+      href="https://miriyaladhanwinn.github.io/wheelwitness/pypi.html"
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Compare two public PyPI releases" />
+    <meta
+      property="og:description"
+      content="See which wheel tags changed. Check the files for missing commands, type stubs and package data in your browser."
+    />
+    <meta
+      property="og:url"
+      content="https://miriyaladhanwinn.github.io/wheelwitness/pypi.html"
+    />
+    <meta
+      property="og:image"
+      content="https://miriyaladhanwinn.github.io/wheelwitness/pypi.png"
+    />
+    <meta
+      property="og:image:alt"
+      content="WheelWitness showing how to preview wheel tags on two public releases."
+    />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" href="./mark.svg" />
+    <link rel="stylesheet" href="./app.css" />
+    <link rel="stylesheet" href="./pypi.css" />
+    <script type="module" src="./pypi.mjs"></script>
+  </head>
+  <body>
+    <header>
+      <div class="wrap bar">
+        <a class="brand" href="./"
+          ><img width="32" height="32" src="./mark.svg" alt="" />WheelWitness</a
+        >
+        <nav aria-label="Project">
+          <a class="guide" href="./wheel-tags.html">Tag guide</a>
+          <a href="https://github.com/miriyaladhanwinn/wheelwitness">GitHub</a>
+          <a class="install" href="./#local">My wheels</a>
+        </nav>
+      </div>
+    </header>
+    <main class="wrap">
+      <noscript
+        >Enable JavaScript to run the public comparison or use the local helper
+        linked below.</noscript
+      >
+      <div class="intro">
+        <div>
+          <h1>Compare public PyPI releases</h1>
+          <p>
+            Preview platform changes, then choose whether to inspect the wheel
+            files.
+          </p>
+        </div>
+      </div>
+      <section class="panel" aria-label="Release selection">
+        <div class="presets" role="group" aria-label="Fill in a public example">
+          <span>Try an example</span>
+          <button data-pick="packaging">Packaging</button>
+          <button data-pick="autobahn">Autobahn</button>
+          <button data-pick="mlx">MLX</button>
+          <button data-pick="restored">MLX repaired</button>
+        </div>
+        <form id="query" autocomplete="off">
+          <div class="options">
+            <label
+              >PyPI project<input
+                id="project"
+                value="packaging"
+                required
+                maxlength="200"
+                autocapitalize="off"
+                spellcheck="false"
+            /></label>
+            <label
+              >Previous version<input
+                id="before"
+                value="25.0"
+                required
+                maxlength="128"
+                spellcheck="false"
+            /></label>
+            <label
+              >Candidate version<input
+                id="after"
+                value="26.0"
+                required
+                maxlength="128"
+                spellcheck="false"
+            /></label>
+          </div>
+          <details id="filter">
+            <summary>Filter by a shared tag <span id="tagNote"></span></summary>
+            <label
+              >One exact tag (optional)<input
+                id="tag"
+                placeholder="cp312-cp312-win_amd64"
+                maxlength="250"
+                autocapitalize="off"
+                spellcheck="false"
+            /></label>
+            <p class="fine">
+              A filter selects wheels that advertise this tag on both sides.
+              Leave it empty to see all platform changes.
+            </p>
+          </details>
+          <div class="actions">
+            <button class="primary" id="preview">
+              Preview tags <span aria-hidden="true">→</span>
+            </button>
+            <span
+              >Reads public release metadata from PyPI. The first check loads
+              about 13 MiB of Python from this site.</span
+            >
+          </div>
+        </form>
+      </section>
+      <p id="progress" role="status" aria-live="polite"></p>
+      <button id="cancel" class="clear" hidden>Cancel</button>
+      <section id="overview" class="panel" hidden aria-labelledby="release">
+        <div class="head">
+          <h2 id="release" tabindex="-1"></h2>
+          <div class="actions">
+            <button id="share" class="clear">Copy trial link</button>
+            <button id="manifest" class="clear">Save manifest</button>
+          </div>
+        </div>
+        <p id="scope"></p>
+        <p id="shareStatus" role="status"></p>
+        <div class="measurements">
+          <div><span>Wheels</span><strong id="count"></strong></div>
+          <div><span>Shared tags</span><strong id="shared"></strong></div>
+          <div><span>Removed tags</span><strong id="removed"></strong></div>
+          <div><span>Added tags</span><strong id="added"></strong></div>
+        </div>
+        <div id="changes"></div>
+        <p class="fine">
+          These tags come from the wheel filenames. An intentional change may be
+          fine for your users. Confirm installation and runtime behavior
+          separately.
+        </p>
+        <div class="actions">
+          <button type="button" class="primary" id="inspect">
+            Check wheel contents
+          </button>
+          <span id="size"></span>
+        </div>
+      </section>
+      <section id="report" class="panel" aria-labelledby="verdict" hidden>
+        <div class="head">
+          <h2 id="verdict" tabindex="-1"></h2>
+          <button class="clear" id="download">Download report</button>
+        </div>
+        <p id="note"></p>
+        <div id="findings"></div>
+        <div class="actions">
+          <a
+            href="https://github.com/miriyaladhanwinn/wheelwitness#github-actions"
+            >Try in CI</a
+          >
+          <a
+            href="https://github.com/miriyaladhanwinn/wheelwitness/issues/new?template=release_trial.md"
+            >Tell us how it went</a
+          >
+        </div>
+      </section>
+      <section class="steps" aria-label="How this works">
+        <div>
+          <h2>1 &nbsp; Read the filenames</h2>
+          <p>
+            Use a public project and two exact versions. We skip source archives
+            and yanked files. The
+            <a href="./wheel-tags.html">tag guide</a> explains how one wheel can
+            cover multiple tags.
+          </p>
+        </div>
+        <div>
+          <h2>2 &nbsp; Inspect the files</h2>
+          <p>
+            Only on request, your browser downloads the selected wheels from
+            files.pythonhosted.org, checks sizes and SHA-256 hashes against
+            PyPI, and compares them without installing them.
+          </p>
+        </div>
+      </section>
+    </main>
+    <footer class="wrap">
+      <span>WheelWitness · MIT</span>
+      <div>
+        <a href="./">Saved examples</a>
+        <a href="./#local">Local files</a>
+        <a
+          href="https://github.com/miriyaladhanwinn/wheelwitness/blob/main/demo/pypi-trial.md"
+          >CLI &amp; fork trial</a
+        >
+        <a href="./about.html">Privacy &amp; licenses</a>
+      </div>
+    </footer>
+  </body>
+</html>

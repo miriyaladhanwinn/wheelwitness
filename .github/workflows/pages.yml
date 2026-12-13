@@ -7,12 +7,14 @@ on:
       - "web/**"
       - "demo/make_wheels.py"
       - "demo/make_matrix.py"
+      - "demo/pypi_manifest.py"
       - ".github/workflows/pages.yml"
   pull_request:
     paths:
       - "web/**"
       - "demo/make_wheels.py"
       - "demo/make_matrix.py"
+      - "demo/pypi_manifest.py"
       - ".github/workflows/pages.yml"
 
 permissions:

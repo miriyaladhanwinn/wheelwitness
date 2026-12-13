@@ -1,0 +1,291 @@
+const byId = (id) => document.getElementById(id);
+const put = (id, text) => {
+  byId(id).textContent = text;
+};
+const names = ["project", "before", "after", "tag"];
+const values = () =>
+  Object.fromEntries(names.map((name) => [name, byId(name).value.trim()]));
+const arm = "cp312-cp312-macosx_15_0_arm64";
+const examples = {
+  packaging: ["packaging", "25.0", "26.0", ""],
+  autobahn: ["autobahn", "26.6.2", "26.7.1", ""],
+  mlx: ["mlx", "0.31.2", "0.32.0", arm],
+  restored: ["mlx", "0.31.2", "0.32.1", arm],
+};
+const presets = document.querySelectorAll("[data-pick]");
+let job, timeout, metadata, report;
+
+function status(message = "", failed = false) {
+  put("progress", message);
+  byId("progress").dataset.error = failed;
+}
+
+function finish() {
+  clearTimeout(timeout);
+  byId("cancel").hidden = true;
+  byId("preview").disabled = false;
+  byId("inspect").disabled = false;
+}
+
+function terminate() {
+  finish();
+  job?.terminate();
+  job = undefined;
+  byId("inspect").hidden = true;
+}
+
+function invalidate() {
+  terminate();
+  metadata = report = undefined;
+  status();
+  put("shareStatus", "");
+  byId("overview").hidden = byId("report").hidden = true;
+  const fields = values();
+  put("tagNote", fields.tag ? " · Active" : "");
+  for (const button of presets) {
+    const active = examples[button.dataset.pick].every(
+      (v, i) => v === fields[names[i]],
+    );
+    button.setAttribute("aria-pressed", String(active));
+  }
+}
+
+function populate(fields) {
+  for (const [i, name] of names.entries())
+    byId(name).value = fields[i].slice(0, byId(name).maxLength);
+  byId("filter").open = Boolean(byId("tag").value);
+  invalidate();
+}
+
+function fromLink() {
+  const params = new URLSearchParams(location.hash.slice(1));
+  populate(
+    params.has("project")
+      ? names.map((name) => params.get(name) ?? "")
+      : examples.packaging,
+  );
+}
+
+function fail(message) {
+  terminate();
+  status(message + (metadata ? " Preview tags again to retry." : ""), true);
+  byId("progress").scrollIntoView({ block: "nearest" });
+}
+
+function busy(message) {
+  status(message);
+  byId("cancel").hidden = false;
+  byId("preview").disabled = byId("inspect").disabled = true;
+  timeout = setTimeout(
+    () =>
+      fail(
+        "The trial timed out. Try a smaller release or use the local helper.",
+      ),
+    120000,
+  );
+  byId("cancel").scrollIntoView({ block: "nearest" });
+}
+
+function summary(data) {
+  const { project, previous, candidate, tag } = data.manifest;
+  const size =
+    data.bytes < 1048576
+      ? Math.ceil(data.bytes / 1024) + " KiB"
+      : (data.bytes / 1048576).toFixed(1) + " MiB";
+  put("release", project + " " + previous.version + " → " + candidate.version);
+  put("count", previous.files.length + " → " + candidate.files.length);
+  put("shared", data.shared);
+  const skipped = previous.skipped.yanked + candidate.skipped.yanked;
+  const filtered = previous.skipped.other_tags + candidate.skipped.other_tags;
+  put(
+    "scope",
+    (tag
+      ? "Filtered to " + tag + ". Excluded " + filtered + " other wheels."
+      : "All available wheel tags.") +
+      " Skipped " +
+      skipped +
+      " yanked wheels.",
+  );
+  const changes = byId("changes");
+  changes.replaceChildren();
+  for (const name of ["removed", "added"]) {
+    const tags = data[name];
+    put(name, tags.length);
+    byId(name).classList.toggle("active", Boolean(tags.length));
+    for (const item of tags.slice(0, 12)) {
+      const code = document.createElement("code"),
+        label = document.createElement("span");
+      label.textContent = name === "removed" ? "Removed" : "Added";
+      if (name === "removed") label.className = "lost";
+      code.append(label, item);
+      changes.append(code);
+    }
+    if (tags.length > 12) {
+      const button = document.createElement("button");
+      button.className = "clear";
+      button.textContent =
+        "Show " + (tags.length - 12) + " more " + name + " tags";
+      button.onclick = () => {
+        const rest = document.createElement("code");
+        rest.textContent = tags.slice(12).join(" · ");
+        button.replaceWith(rest);
+      };
+      changes.append(button);
+    }
+  }
+  put(
+    "size",
+    "Selected " +
+      data.count +
+      " wheels · " +
+      size +
+      ". " +
+      (data.limit ||
+        "This will download and verify each selected file from files.pythonhosted.org."),
+  );
+  byId("inspect").hidden = Boolean(data.limit);
+  byId("overview").hidden = false;
+  byId("release").focus();
+}
+
+function findings(result) {
+  const { findings, gate } = result;
+  const failed = findings.filter((f) => f.severity === "fail").length;
+  const warnings = findings.length - failed;
+  put(
+    "verdict",
+    (gate === "pass" ? "Passed" : "Blocked") +
+      " · " +
+      failed +
+      " blocking · " +
+      warnings +
+      " warnings",
+  );
+  byId("verdict").classList.toggle("failed", gate === "fail");
+  const scope = metadata.manifest.tag
+    ? "Only wheels matching the selected tag were compared."
+    : "All selected wheels were compared.";
+  const coverage = result.matrix.pairs.length
+    ? "Review the findings and keep your installation tests."
+    : "No wheels shared a tag, so only coverage and release versions were compared.";
+  put("note", scope + " " + coverage);
+  const list = byId("findings");
+  list.replaceChildren();
+  for (const finding of findings.slice(0, 30)) {
+    const details = document.createElement("details"),
+      label = document.createElement("summary"),
+      text = document.createElement("p");
+    label.textContent =
+      (finding.severity === "fail" ? "Blocking" : "Warning") +
+      " · " +
+      finding.rule +
+      " · " +
+      finding.subject;
+    text.textContent = finding.detail;
+    details.append(label, text);
+    list.append(details);
+  }
+  if (findings.length > 30)
+    list.append(
+      "Showing 30 findings. Download the report for all " +
+        findings.length +
+        ".",
+    );
+  byId("report").hidden = false;
+  byId("verdict").focus();
+}
+
+byId("query").onsubmit = (event) => {
+  event.preventDefault();
+  invalidate();
+  busy("Loading Python and checking two public PyPI releases…");
+  try {
+    const worker = new Worker(new URL("./trial-worker.mjs", import.meta.url), {
+      type: "module",
+    });
+    job = worker;
+    worker.onerror = () => {
+      if (job === worker)
+        fail("Could not run the browser worker. Try the local helper.");
+    };
+    worker.onmessage = ({ data }) => {
+      if (job !== worker) return;
+      if (data.progress) return status(data.progress);
+      finish();
+      status();
+      if (data.error) return fail(data.error);
+      if (data.preview) {
+        metadata = data.preview;
+        summary(metadata);
+        if (metadata.limit) terminate();
+        return;
+      }
+      terminate();
+      if (data.report.gate === "error") return fail(data.report.error);
+      report = data.report;
+      put(
+        "size",
+        "Checked " +
+          metadata.count +
+          " wheels against the PyPI file sizes and SHA-256 hashes.",
+      );
+      findings(report);
+    };
+    worker.postMessage({ inputs: values() });
+  } catch {
+    fail("This browser could not start the trial. Try the local helper.");
+  }
+};
+
+byId("inspect").onclick = () => {
+  busy("Downloading the selected public wheels…");
+  job.postMessage({ inspect: true });
+};
+byId("cancel").onclick = () => {
+  invalidate();
+  status("Cancelled. No comparison was saved.");
+  byId("preview").focus();
+};
+byId("query").oninput = invalidate;
+for (const button of presets)
+  button.onclick = () => populate(examples[button.dataset.pick]);
+byId("share").onclick = async () => {
+  const { project, previous, candidate, tag } = metadata.manifest;
+  const params = new URLSearchParams({
+    project,
+    before: previous.version,
+    after: candidate.version,
+  });
+  if (tag) params.set("tag", tag);
+  const link = new URL("./pypi.html", location.href);
+  link.hash = params.toString();
+  const source = metadata;
+  try {
+    await navigator.clipboard.writeText(link.href);
+    if (source === metadata)
+      put(
+        "shareStatus",
+        "Copied a link to these inputs. Opening it does not contact PyPI.",
+      );
+  } catch {
+    if (source === metadata)
+      put("shareStatus", "Copy this link to the public inputs. " + link.href);
+  }
+};
+
+function download(name, value) {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(
+    new Blob([JSON.stringify(value, null, 2) + "\n"], {
+      type: "application/json",
+    }),
+  );
+  a.download = "wheelwitness-" + name + ".json";
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+byId("manifest").onclick = () => download("manifest", metadata.manifest);
+byId("download").onclick = () => download("report", report);
+window.addEventListener("hashchange", fromLink);
+window.addEventListener("pagehide", invalidate);
+fromLink();

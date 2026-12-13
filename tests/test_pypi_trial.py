@@ -87,6 +87,15 @@ class PyPITrialTest(unittest.TestCase):
             self.assertEqual(self.fetch.call_count, 1)
             self.assertFalse(self.output.exists())
 
+    def test_malformed_file_or_yank_data_is_not_treated_as_an_empty_release(self):
+        for files in [{"bad": "list"}, [wheel("1") | {"yanked": "false"}]]:
+            self.fetch.reset_mock()
+            self.fetch.return_value = document("1", files)
+            with self.assertRaises(TypeError):
+                self.stage()
+            self.assertEqual(self.fetch.call_count, 1)
+            self.assertFalse(self.output.exists())
+
     def test_limits_checked_before_wheel_downloads(self):
         for option in [{"MAX_FILES": 1}, {"MAX_DOWNLOAD": 7}]:
             self.fetch.reset_mock()

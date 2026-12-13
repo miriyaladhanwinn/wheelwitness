@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Report a security problem privately
+    url: https://github.com/miriyaladhanwinn/wheelwitness/security/advisories/new
+    about: Keep sensitive details out of public issues.
+  - name: Troubleshoot a comparison
+    url: https://github.com/miriyaladhanwinn/wheelwitness/blob/main/CONTRIBUTING.md#troubleshooting-exit-code-2
+    about: Check original filenames, compatibility tags and release directories.

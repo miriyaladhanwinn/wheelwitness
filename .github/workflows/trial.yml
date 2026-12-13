@@ -1,0 +1,91 @@
+name: Try two public PyPI releases
+on:
+  workflow_dispatch:
+    inputs:
+      project:
+        description: Public PyPI distribution name
+        required: true
+        default: packaging
+        type: string
+      previous:
+        description: Previous published version
+        required: true
+        default: "25.0"
+        type: string
+      candidate:
+        description: Candidate published version
+        required: true
+        default: "26.0"
+        type: string
+      tag:
+        description: Optional exact wheel tag to select on both sides (blank for all)
+        required: false
+        type: string
+      required_path:
+        description: Optional exact installed file to require in every candidate
+        required: false
+        type: string
+      required_tag:
+        description: Optional exact compatibility tag to require in the candidate
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  trial:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Install the helper's packaging dependency
+        run: python -m pip install packaging==26.4
+      - name: Fetch only selected public wheels and verify their sizes and hashes
+        env:
+          PROJECT: ${{ inputs.project }}
+          PREVIOUS: ${{ inputs.previous }}
+          CANDIDATE: ${{ inputs.candidate }}
+          SELECTED_TAG: ${{ inputs.tag }}
+        run: |
+          python demo/pypi_trial.py --tag="$SELECTED_TAG" -- "$PROJECT" "$PREVIOUS" "$CANDIDATE" trial
+      - name: Compare the staged matrices in report-only mode
+        id: wheels
+        uses: ./
+        with:
+          matrix: "true"
+          baseline: trial/previous
+          candidate: trial/candidate
+          required-paths: ${{ inputs.required_path }}
+          required-tags: ${{ inputs.required_tag }}
+          report-only: "true"
+      - name: Explain the policy decision
+        env:
+          RESULT: ${{ steps.wheels.outputs.exit-code }}
+          FILTER: ${{ inputs.tag }}
+        run: |
+          {
+            echo "### How to read this trial"
+            if [[ "$RESULT" == 1 ]]; then
+              echo "The check found blocking changes. The workflow stays green because this is a report-only trial."
+            else
+              test "$RESULT" = 0
+              echo "The selected release checks passed. Review warnings and test installation separately."
+            fi
+            if [[ -n "$FILTER" ]]; then
+              echo "A tag filter limited the selected wheels. Omit the filter for release-wide tag coverage."
+            fi
+            echo "Download the input manifest for the public wheel URLs, sizes, skipped counts and SHA-256 hashes."
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Keep the input manifest without redistributing wheels
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: public-wheel-inputs
+          path: trial/manifest.json
+          if-no-files-found: error
+          retention-days: 7

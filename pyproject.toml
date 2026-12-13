@@ -30,6 +30,8 @@ dependencies = ["packaging>=24,<27"]
 wheelwitness = "wheelwitness.cli:main"
 
 [project.urls]
+Homepage = "https://miriyaladhanwinn.github.io/wheelwitness/"
+Documentation = "https://github.com/miriyaladhanwinn/wheelwitness#quick-start"
 Repository = "https://github.com/miriyaladhanwinn/wheelwitness"
 Issues = "https://github.com/miriyaladhanwinn/wheelwitness/issues"
 Changelog = "https://github.com/miriyaladhanwinn/wheelwitness/blob/main/CHANGELOG.md"

@@ -8,6 +8,8 @@
 
 Start with [eight missing type stubs in MLX](https://miriyaladhanwinn.github.io/wheelwitness/#mlx), then switch to the repaired wheel. The public examples are saved reports. **My wheels** runs the released Python checker on your device and generates a report-only CI step. Your files stay in the browser. [Privacy and limits](https://miriyaladhanwinn.github.io/wheelwitness/about.html)
 
+**Already publish to PyPI?** [Try two releases of your own package](https://github.com/miriyaladhanwinn/wheelwitness/blob/main/demo/pypi-trial.md) in a fork or a local checkout. No changes to your release pipeline are needed.
+
 A build matrix can finish green even when a job disappears. If last week's release included a Linux ARM64 wheel and today's build produces only Windows, checking the Windows pair alone misses the gap.
 
 ```sh
@@ -148,5 +150,9 @@ Waived findings remain visible through the expiry date, inclusive. Expired waive
 ## Where it fits
 
 Run WheelWitness after the build and before publication. Keep metadata checks, installation tests, downstream type checks and runtime smoke tests. A matching tag or file path alone cannot prove binary compatibility, correct contents, integrity or runtime behavior. The only runtime dependency is PyPA's `packaging`.
+
+## Help improve release checks
+
+If a check helped with a release or raised a false alarm, [tell us which rule mattered](https://github.com/miriyaladhanwinn/wheelwitness/issues/new?template=release_trial.md). Public links are optional. To work on a change, see [first contributions](https://github.com/miriyaladhanwinn/wheelwitness/blob/main/CONTRIBUTING.md#first-contributions) or [open starter issues](https://github.com/miriyaladhanwinn/wheelwitness/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22).
 
 [Contribute a case](https://github.com/miriyaladhanwinn/wheelwitness/blob/main/CONTRIBUTING.md) · [Troubleshoot exit 2](https://github.com/miriyaladhanwinn/wheelwitness/blob/main/CONTRIBUTING.md#troubleshooting-exit-code-2) · [Changelog](https://github.com/miriyaladhanwinn/wheelwitness/blob/main/CHANGELOG.md) · [Security policy](https://github.com/miriyaladhanwinn/wheelwitness/blob/main/SECURITY.md) · [MIT license](https://github.com/miriyaladhanwinn/wheelwitness/blob/main/LICENSE)

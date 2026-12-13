@@ -1,4 +1,5 @@
 from __future__ import annotations
+
 import json
 import os
 import subprocess
@@ -11,7 +12,13 @@ from zipfile import ZipFile
 
 from demo.make_wheels import make_wheel
 from src.wheelwitness.cli import _output
-from src.wheelwitness.compare import Waiver, apply_waivers, compare, load_waivers, parse_python
+from src.wheelwitness.compare import (
+    Waiver,
+    apply_waivers,
+    compare,
+    load_waivers,
+    parse_python,
+)
 from src.wheelwitness.reader import WheelError, read_wheel
 
 
@@ -222,7 +229,7 @@ class WheelWitnessTest(unittest.TestCase):
 
     def cli(self, before, after, *args):
         return subprocess.run([sys.executable,"-m","src.wheelwitness",str(before),str(after),"--format","json",*args],
-                              text=True,capture_output=True,encoding="utf-8",
+                              check=False, text=True,capture_output=True,encoding="utf-8",
                               env={**os.environ, "PYTHONIOENCODING": "utf-8"})
 
     def test_cli_json_and_exit_codes(self):
@@ -239,6 +246,19 @@ class WheelWitnessTest(unittest.TestCase):
         before, after = self.make("1.0"), self.make("1.1",requirements=("packaging>=24",))
         self.assertEqual(0,self.cli(before,after).returncode)
         self.assertEqual(1,self.cli(before,after,"--strict").returncode)
+
+    def test_redirected_legacy_console_preserves_policy_result(self):
+        before = self.make("1.0", files={"demo/λ.pyi": "", "demo/__init__.py": ""})
+        for version, files, code in (("1.1", {"demo/λ.pyi": "", "demo/__init__.py": ""}, 0),
+                                     ("1.2", {"demo/__init__.py": ""}, 1)):
+            after = self.make(version, files=files)
+            result = subprocess.run([sys.executable, "-m", "src.wheelwitness", str(before), str(after)],
+                                    check=False, text=True, capture_output=True, encoding="ascii",
+                                    env={**os.environ, "PYTHONIOENCODING": "ascii"})
+            self.assertEqual(code, result.returncode, result.stderr)
+            self.assertIn("1.0 -> " + version, result.stdout)
+            if code:
+                self.assertIn(r"demo/\u03bb.pyi", result.stdout)
 
     def test_direct_reference_changes_do_not_disclose_urls(self):
         before, after = self.pair({"requirements": ("lib @ https://demo.test/SECRET_X?token=BEFORE_X",)},

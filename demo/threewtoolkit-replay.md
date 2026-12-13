@@ -30,3 +30,11 @@ wheelwitness threewtoolkit-3.2.1-py3-none-any.whl threewtoolkit-3.3.0-py3-none-a
 ```
 
 For a candidate built after the packaging fix, keep the same required paths. Use the Action’s report-only mode for a first trial, then keep an installed-wheel rendering test alongside the archive check. Presence alone cannot verify the templates are correct or render successfully.
+
+### Published follow-up: 3.4.0
+
+The [3.4.0 wheel](https://pypi.org/project/ThreeWToolkit/3.4.0/#files) still omits the same two files. Comparing the verified 3.3.0 and 3.4.0 archives with WheelWitness, the default policy exited `0`; requiring both paths exited `1` and reported both omissions. This release was not announced as a fix for #268. We did not install either wheel or test rendering. The one-command replay above remains pinned to 3.2.1 and 3.3.0.
+
+```text
+b578f310af7ae07c508d80c9941ea8b2e70fafa4aba2927f8ed2a9676ea0e7de  threewtoolkit-3.4.0-py3-none-any.whl
+```

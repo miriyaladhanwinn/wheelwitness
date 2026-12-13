@@ -303,11 +303,14 @@ function navigate() {
   const slug = location.hash.slice(1);
   const key = slug === "autobahn-abi" ? "autobahn" : slug.replace(/-next$/, "");
   const local = slug === "local";
+  const switchingPanels = byId("localPanel").hidden === local;
   if (!local) route = Object.hasOwn(examples, key) ? key : "mlx";
   pressed(byId("examplesTab"), !local);
   pressed(byId("localTab"), local);
   byId("localPanel").hidden = !local;
   byId("examples").hidden = local;
+  // A previous long report can leave the file picker scrolled past its heading.
+  if (switchingPanels) window.scrollTo(0, 0);
   if (local) return;
   for (const button of caseButtons)
     pressed(button, button.dataset.case === route);

@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="referrer" content="no-referrer" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'"
+    />
+    <title>Privacy &amp; licenses · WheelWitness</title>
+    <link rel="icon" href="./mark.svg" />
+    <link rel="stylesheet" href="./app.css" />
+  </head>
+  <body>
+    <header>
+      <div class="wrap bar">
+        <a class="brand" href="./"
+          ><img width="32" height="32" src="./mark.svg" alt="" />WheelWitness</a
+        >
+        <nav aria-label="Project"><a href="./">Back to comparison</a></nav>
+      </div>
+    </header>
+    <main class="wrap">
+      <article class="article">
+        <h1>Privacy &amp; licenses</h1>
+        <h2>What the browser does</h2>
+        <p>
+          The four examples are saved reports from the released CLI. They show
+          historical behavior of public artifacts. A case study does not imply
+          that the upstream project uses WheelWitness.
+        </p>
+        <p>
+          In <a href="./#local">My wheels</a>, a dedicated web worker runs the
+          same Python package with WebAssembly. It reads your files in browser
+          memory. It never installs the selected wheels or imports their code.
+          The app does not upload your files, filenames, policies or results. It
+          has no analytics, sign-in or persistent application storage.
+        </p>
+        <p>
+          The first local comparison downloads about 13 MiB of runtime files
+          from this site. Trying the sample also fetches two synthetic wheels.
+          Your browser may cache these public assets. As with any web visit, the
+          hosting provider receives normal requests. See
+          <a
+            href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement"
+            >GitHub’s privacy statement</a
+          >.
+        </p>
+        <p>
+          Each run ends its worker. Use <strong>Clear files</strong> to discard
+          the selected files and visible results, or close the tab. Downloaded
+          reports are yours to manage. They may contain sensitive package names,
+          paths and entry points. Review them before sharing.
+        </p>
+        <h2>When to use the CLI</h2>
+        <p>
+          For sensitive artifacts, use the
+          <a href="https://github.com/miriyaladhanwinn/wheelwitness#quick-start"
+            >offline CLI</a
+          >
+          from a trusted environment. The browser trial limits a comparison to
+          128 wheels and 128 MiB combined and stops a run after two minutes.
+          Device memory and browser settings may impose lower limits. The CLI
+          also supports expiring waivers, replay dates and Markdown output.
+        </p>
+        <p>
+          These checks compare wheel metadata and installed paths. Test
+          installation, runtime behavior and binary compatibility separately.
+          See the
+          <a
+            href="https://github.com/miriyaladhanwinn/wheelwitness/blob/main/docs/matrix.md"
+            >matrix guide</a
+          >
+          for exact tag matching.
+        </p>
+        <h2>Source and licenses</h2>
+        <p>
+          The
+          <a
+            href="https://github.com/miriyaladhanwinn/wheelwitness/tree/main/web"
+            >site build</a
+          >
+          checks pinned hashes before staging the public runtime. The following
+          software runs in the browser.
+        </p>
+        <ul>
+          <li>
+            <a
+              href="https://github.com/miriyaladhanwinn/wheelwitness/tree/v0.1.4"
+              >WheelWitness 0.1.4</a
+            >
+            · <a href="./runtime/wheelwitness-LICENSE.txt">MIT</a>
+          </li>
+          <li>
+            <a href="https://github.com/pypa/packaging/tree/26.4"
+              >packaging 26.4</a
+            >
+            · <a href="./runtime/packaging-LICENSE.txt">license</a>,
+            <a href="./runtime/packaging-LICENSE.APACHE.txt">Apache 2.0</a>,
+            <a href="./runtime/packaging-LICENSE.BSD.txt">BSD</a>
+          </li>
+          <li>
+            <a href="https://github.com/pyodide/pyodide/tree/314.0.8"
+              >Pyodide 314.0.8 source</a
+            >
+            · <a href="./runtime/pyodide-LICENSE.txt">MPL 2.0</a>
+          </li>
+          <li>
+            <a href="https://github.com/python/cpython/tree/v3.14.2"
+              >CPython 3.14.2</a
+            >
+            · <a href="./runtime/cpython-LICENSE.txt">Python license</a>
+          </li>
+        </ul>
+      </article>
+    </main>
+  </body>
+</html>

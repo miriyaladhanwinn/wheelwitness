@@ -1,0 +1,74 @@
+name: Test and publish browser comparison
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "web/**"
+      - "demo/make_wheels.py"
+      - "demo/make_matrix.py"
+      - ".github/workflows/pages.yml"
+  pull_request:
+    paths:
+      - "web/**"
+      - "demo/make_wheels.py"
+      - "demo/make_matrix.py"
+      - ".github/workflows/pages.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.14"
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24"
+          package-manager-cache: false
+      - name: Stage only verified assets and synthetic demo files
+        run: python web/build.py _site
+      - name: Compare the WebAssembly engine with the exact same packages on CPython
+        run: |
+          cp _site/runtime/wheelwitness.zip "$RUNNER_TEMP/wheelwitness-0.1.4-py3-none-any.whl"
+          cp _site/runtime/packaging.zip "$RUNNER_TEMP/packaging-26.4-py3-none-any.whl"
+          python -m pip install --no-index "$RUNNER_TEMP"/*.whl
+          python demo/make_matrix.py matrix-demo
+          node web/test.mjs _site matrix-demo python
+      - name: Test Chrome at desktop and mobile widths
+        shell: bash
+        run: |
+          npm ci --prefix web --ignore-scripts --no-audit --no-fund
+          python -m http.server 8000 --bind 127.0.0.1 --directory _site &
+          server=$!
+          trap 'kill "$server"' EXIT
+          curl --silent --show-error --fail --retry 5 --retry-connrefused http://127.0.0.1:8000/ > /dev/null
+          node web/smoke.mjs http://127.0.0.1:8000/ matrix-demo
+      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        if: github.event_name != 'pull_request' && github.repository == 'miriyaladhanwinn/wheelwitness' && github.ref == 'refs/heads/main'
+        with:
+          path: _site
+  publish:
+    if: github.event_name != 'pull_request' && github.repository == 'miriyaladhanwinn/wheelwitness' && github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    concurrency:
+      group: github-pages
+      cancel-in-progress: false
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

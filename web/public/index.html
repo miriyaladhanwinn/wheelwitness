@@ -1,0 +1,278 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      name="description"
+      content="Compare Python wheels and release matrices locally. Explore verified packaging changes or inspect your own files without uploading them."
+    />
+    <meta name="referrer" content="no-referrer" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'"
+    />
+    <title>WheelWitness · Python wheel comparison</title>
+    <link rel="icon" href="./mark.svg" />
+    <link rel="stylesheet" href="./app.css" />
+    <script type="module" src="./app.mjs"></script>
+  </head>
+  <body>
+    <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+      <symbol id="external" viewBox="0 0 24 24">
+        <path d="M5 19 19 5M6 5h13v13" />
+      </symbol>
+      <symbol id="download" viewBox="0 0 24 24">
+        <path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4" />
+      </symbol>
+      <symbol id="up" viewBox="0 0 24 24">
+        <path d="M12 16V4m-5 5 5-5 5 5M4 16v4h16v-4" />
+      </symbol>
+      <symbol id="arrow" viewBox="0 0 24 24">
+        <path d="M3 12h18m-7-7 7 7-7 7" />
+      </symbol>
+      <symbol id="lock" viewBox="0 0 24 24">
+        <path d="M7 10V7a5 5 0 0 1 10 0v3M5 10h14v11H5zM12 14v3" />
+      </symbol>
+      <symbol id="search" viewBox="0 0 24 24">
+        <circle cx="10" cy="10" r="7" />
+        <path d="m15.5 15.5 5.5 5.5" />
+      </symbol>
+      <symbol id="terminal" viewBox="0 0 24 24">
+        <path d="m4 5 7 7-7 7m9-1h7" />
+      </symbol>
+      <symbol id="grid" viewBox="0 0 24 24">
+        <path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z" />
+      </symbol>
+      <symbol id="file" viewBox="0 0 24 24">
+        <path d="M5 2h9l5 5v15H5zM14 2v6h5M8 13h8m-8 4h6" />
+      </symbol>
+    </svg>
+    <header>
+      <div class="wrap bar">
+        <a class="brand" href="./"
+          ><img width="32" height="32" src="./mark.svg" alt="" />WheelWitness</a
+        >
+        <a
+          class="version"
+          href="https://github.com/miriyaladhanwinn/wheelwitness/releases/tag/v0.1.4"
+          >v0.1.4</a
+        >
+        <nav aria-label="Project">
+          <a
+            class="guide"
+            href="https://github.com/miriyaladhanwinn/wheelwitness/blob/main/docs/matrix.md"
+            >Matrix guide</a
+          >
+          <a href="https://github.com/miriyaladhanwinn/wheelwitness"
+            >GitHub <svg><use href="#external" /></svg
+          ></a>
+          <a
+            class="install"
+            href="https://github.com/miriyaladhanwinn/wheelwitness#quick-start"
+            ><svg><use href="#terminal" /></svg> Install CLI</a
+          >
+        </nav>
+      </div>
+    </header>
+    <main class="wrap">
+      <noscript
+        >Enable JavaScript for the interactive comparison or install the
+        command-line tool using the link above.</noscript
+      >
+      <div class="intro">
+        <div>
+          <h1>Compare Python wheels</h1>
+          <p>Catch missing builds, commands and files before you publish.</p>
+        </div>
+        <div class="switch" role="group" aria-label="Data source">
+          <button id="examplesTab" aria-pressed="true">
+            <svg><use href="#grid" /></svg>Examples
+          </button>
+          <button id="localTab" aria-pressed="false">
+            <svg><use href="#up" /></svg>My wheels
+          </button>
+        </div>
+      </div>
+      <section id="examples" aria-label="Choose a public example">
+        <div class="case-list" id="cases">
+          <button data-case="mlx" aria-pressed="true">
+            <strong>MLX</strong><span>Missing type stubs</span>
+          </button>
+          <button data-case="autobahn" aria-pressed="false">
+            <strong>Autobahn</strong><span>Platform coverage</span>
+          </button>
+          <button data-case="threewtoolkit" aria-pressed="false">
+            <strong>ThreeWToolkit</strong><span>Required templates</span>
+          </button>
+          <button data-case="hassette" aria-pressed="false">
+            <strong>Hassette</strong><span>Renamed assets</span>
+          </button>
+        </div>
+      </section>
+      <section id="local" hidden aria-label="Compare your own files">
+        <div class="local-top">
+          <h2>Choose two releases</h2>
+          <label class="check"
+            ><input type="checkbox" id="matrix" /> Matrix mode</label
+          >
+        </div>
+        <p class="privacy">
+          <svg><use href="#lock" /></svg>Files stay in your browser. The first
+          check loads a local Python runtime from this site.
+        </p>
+        <div class="drops">
+          <label class="drop" id="oldDrop">
+            <input type="file" id="baseline" accept=".whl" multiple />
+            <svg><use href="#file" /></svg><strong>Baseline</strong>
+            <span id="oldName">Choose or drop the previous .whl</span>
+          </label>
+          <label class="drop" id="newDrop">
+            <input type="file" id="candidate" accept=".whl" multiple />
+            <svg><use href="#file" /></svg><strong>Candidate</strong>
+            <span id="newName">Choose or drop the proposed .whl</span>
+          </label>
+        </div>
+        <p class="fine">
+          Use original filenames. Selecting multiple wheels enables matrix mode.
+          Limit of 128 files and 128 MiB combined.
+        </p>
+        <details id="policy">
+          <summary>Comparison policy</summary>
+          <div class="options">
+            <label
+              >Python targets<input
+                id="targets"
+                placeholder="3.11 3.12 3.13"
+              /><small
+                >Space-separated. Default samples 3.8 to 3.15.</small
+              ></label
+            >
+            <label
+              >Required paths<textarea
+                id="required"
+                rows="2"
+                placeholder="demo/py.typed"
+              ></textarea
+              ><small>One exact installed path per line.</small></label
+            >
+            <label
+              >Required tags<textarea
+                id="tags"
+                rows="2"
+                placeholder="cp312-cp312-win_amd64"
+              ></textarea
+              ><small>One tag per line. Requires matrix mode.</small></label
+            >
+          </div>
+          <label class="check"
+            ><input id="strict" type="checkbox" /> Treat warnings as
+            blocking</label
+          >
+        </details>
+        <div class="actions">
+          <button class="primary" id="compare">
+            Compare wheels <svg><use href="#arrow" /></svg>
+          </button>
+          <button class="clear" id="clear">Clear files</button>
+          <button class="clear" id="demo">Try sample files</button>
+        </div>
+      </section>
+      <p id="progress" role="status" aria-live="polite">
+        Loading verified examples…
+      </p>
+      <div id="report" hidden>
+        <section class="summary" aria-label="Release decision" tabindex="-1">
+          <div class="content">
+            <div class="stats">
+              <span id="decision"></span>
+              <span id="platform"></span>
+            </div>
+            <h2 id="title"></h2>
+            <p id="explanation"></p>
+            <div class="links">
+              <button id="other" class="toggle"></button>
+              <a id="story"
+                >Read case study <svg><use href="#external" /></svg
+              ></a>
+            </div>
+          </div>
+          <div class="totals">
+            <div><strong id="fails"></strong><span>Blocking</span></div>
+            <div>
+              <strong id="warns"></strong
+              ><span id="warningLabel">Warnings</span>
+            </div>
+          </div>
+        </section>
+        <details id="ci" hidden>
+          <summary>Use this check in GitHub Actions</summary>
+          <p class="fine">
+            Stage your wheels under <code>previous/</code> and
+            <code>candidate/</code>. Add the step below after your build. Adjust
+            filenames for each release. The snippet includes your policy and may
+            include filenames. Review it before sharing.
+          </p>
+          <pre><code id="snippet"></code></pre>
+          <div class="actions">
+            <button id="copyStep" class="primary">Copy step</button>
+            <a
+              href="https://github.com/miriyaladhanwinn/wheelwitness/blob/main/docs/matrix.md#action-inputs"
+              >Action guide</a
+            >
+            <span id="copied" role="status"></span>
+          </div>
+          <p class="fine">
+            Report-only mode keeps findings visible and fails on invalid input.
+            Remove <code>report-only</code> to block policy failures too.
+          </p>
+        </details>
+        <section class="findings">
+          <div class="head">
+            <h2>Findings</h2>
+            <button id="save">
+              <svg><use href="#download" /></svg>Download JSON
+            </button>
+          </div>
+          <div class="tools">
+            <div id="filters" role="group" aria-label="Filter findings">
+              <button data-filter="all" aria-pressed="true">All</button>
+              <button data-filter="fail" aria-pressed="false">Blocking</button>
+              <button data-filter="warn" aria-pressed="false">Warnings</button>
+            </div>
+            <label class="search"
+              ><svg><use href="#search" /></svg
+              ><input
+                type="search"
+                id="searchBox"
+                aria-label="Search findings"
+                placeholder="Search findings"
+            /></label>
+          </div>
+          <div class="table">
+            <div class="columns" aria-hidden="true">
+              <span>Result</span><span>Rule</span><span>Subject</span>
+            </div>
+            <div id="rows"></div>
+            <button id="more" hidden>Show more</button>
+          </div>
+          <p class="fine" id="caption"></p>
+        </section>
+      </div>
+    </main>
+    <footer class="wrap">
+      <span>WheelWitness · MIT</span>
+      <div>
+        <a
+          href="https://github.com/miriyaladhanwinn/wheelwitness/issues/new?template=release_trial.md"
+          >Share feedback</a
+        >
+        <a
+          href="https://github.com/miriyaladhanwinn/wheelwitness/tree/main/demo"
+          >Reproduce examples</a
+        >
+        <a href="./about.html">Privacy &amp; licenses</a>
+      </div>
+    </footer>
+  </body>
+</html>

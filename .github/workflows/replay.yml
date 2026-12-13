@@ -2,6 +2,17 @@ name: Replay public wheel releases
 on:
   workflow_dispatch:
   push:
+    branches: [main]
+    paths:
+      - ".github/workflows/replay.yml"
+      - "demo/replay.py"
+      - "demo/wheels.lock.json"
+      - "web/build.py"
+      - "web/examples.py"
+      - "web/public/examples.json"
+      - "pyproject.toml"
+      - "src/**"
+  pull_request:
     paths:
       - ".github/workflows/replay.yml"
       - "demo/replay.py"

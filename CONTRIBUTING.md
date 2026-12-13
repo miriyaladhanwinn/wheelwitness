@@ -1,5 +1,22 @@
 # Contributing to WheelWitness
 
+Read the [Code of Conduct](CODE_OF_CONDUCT.md). Keep examples public or synthetic and check for [existing work](https://github.com/miriyaladhanwinn/wheelwitness/issues) before starting.
+
+## First contributions
+
+1. Pick a [starter issue](https://github.com/miriyaladhanwinn/wheelwitness/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22), reproduce a confusing diagnostic or try the [browser comparison](https://miriyaladhanwinn.github.io/wheelwitness/). You can report a missing case without writing code.
+2. For a change, [fork the repository](https://github.com/miriyaladhanwinn/wheelwitness/fork), clone your copy and create a topic branch. Run the tests below before making edits.
+3. Add the smallest example that would catch the problem. For a documentation fix, run the example and note its exit status. For a rule, include a test that should still pass.
+4. Push the branch to your fork and open a pull request against `main`. Explain the expected output and paste a short, sanitized before-and-after result.
+
+| To change | Start in | Check with |
+|---|---|---|
+| Wheel reading and rule behavior | [reader.py](src/wheelwitness/reader.py), [compare.py](src/wheelwitness/compare.py) | [Pair tests](tests/test_wheelwitness.py) |
+| Coverage across platforms | [matrix.py](src/wheelwitness/matrix.py) | [Matrix tests](tests/test_matrix.py) |
+| Action summaries and exit codes | [run_action.py](ci/run_action.py) | [Action tests](tests/test_action.py) |
+| Public package trials | [pypi_trial.py](demo/pypi_trial.py) | [Offline helper tests](tests/test_pypi_trial.py) |
+| Browser reports | [Browser sources](web/public) | [Rebuild and test](web/README.md) |
+
 ## Run the offline suite
 
 Use a virtual environment and Python 3.10 or newer. From the repository root run the following.
@@ -10,6 +27,8 @@ python -m unittest discover -s tests -v
 ```
 
 The tests use synthetic inputs and require no package index after installation. Run `python demo/make_matrix.py matrix-demo` and compare the [missing and repaired builds](README.md#quick-start) to see a failure and a pass.
+
+Run `python ci/check_links.py` from a Git checkout to check repository links and section anchors. The [maintenance guide](docs/maintenance.md) describes how to review findings, reproduce releases and verify artifacts.
 
 ## Send a useful change
 

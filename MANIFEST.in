@@ -1,7 +1,9 @@
 include CHANGELOG.md
 include CONTRIBUTING.md
+include CODE_OF_CONDUCT.md
 include SECURITY.md
 include action.yml
 include docs/matrix.md
+include docs/maintenance.md
 include ci/run_action.py
 recursive-include demo *.py *.md *.yml *.json

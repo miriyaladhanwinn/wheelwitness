@@ -6,22 +6,23 @@
 | ------- | --------- |
 | 0.1.x   | Yes       |
 
-WheelWitness is an offline, read-only tool: it compares wheel metadata and
-never imports, installs, extracts, or runs the wheels it checks. A finding
-about a wheel's contents is not a vulnerability in WheelWitness itself, but
-a defect in how WheelWitness parses or reports a wheel can be one.
+The CLI reads local wheel metadata without importing, installing, extracting or
+running the wheels it checks. A defect in how WheelWitness parses or reports
+a wheel can be a security problem. The optional replay and PyPI trial helpers
+make network requests for public inputs. The browser downloads its runtime
+and processes selected files on the device. See the [browser privacy
+notes](https://miriyaladhanwinn.github.io/wheelwitness/about.html).
 
 ## Reporting a vulnerability
 
-Please do not open a public issue for a suspected vulnerability. Instead:
+Keep suspected vulnerabilities out of public issues. Choose either private channel.
 
-- Use GitHub's private vulnerability reporting on this repository
-  (Security tab → Report a vulnerability), or
+- Use [GitHub’s private reporting form](https://github.com/miriyaladhanwinn/wheelwitness/security/advisories/new).
 - Email miriyaladhanwinn@gmail.com with "WheelWitness security" in the
   subject line and a minimal reproducing wheel pair or input if you can
   provide one.
 
-Include the WheelWitness version, the Python version, and the exact command
-you ran. Reports are reviewed by the maintainer; there is no paid bounty
-programme. If a report is confirmed, a fix and a changelog entry will be
-published, and the reporter will be credited unless they prefer otherwise.
+Include the WheelWitness version, Python or browser version and steps to
+reproduce. Use synthetic inputs and remove secrets and private package data.
+The maintainer reviews reports. There is no paid bounty programme. Confirmed
+reports receive a fix and changelog entry. Reporters may decline credit.

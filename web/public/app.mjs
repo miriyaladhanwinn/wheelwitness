@@ -25,6 +25,7 @@ const examples = {
     notes: [
       "The standard CPython 3.12 wheel is present. The required 3.14 tag is missing because the free-threaded wheel uses a different ABI.",
       "Both required standard CPython tags are present. This comparison covers the manylinux ARM64 wheels against the same 25.12.2 baseline.",
+      "Each release has five wheels. The 3.14 build changed from free-threaded to standard CPython. One wheel change removed two advertised tags.",
     ],
   },
   threewtoolkit: {
@@ -81,6 +82,11 @@ function invalidate() {
   byId("ci").open = false;
   byId("snippet").textContent = "";
   byId("copied").textContent = "";
+  byId("spoken").textContent = "";
+  byId("coverage").hidden = true;
+  byId("coverage").open = false;
+  byId("coverageTitle").textContent = "";
+  byId("tagsChanged").replaceChildren();
   status();
 }
 
@@ -127,7 +133,7 @@ function renderRows() {
   byId("more").textContent =
     "Show " + Math.min(50, Math.max(0, matches.length - shown)) + " more";
   byId("caption").textContent =
-    (!byId("local").hidden
+    (!byId("localPanel").hidden
       ? "Compared in this browser."
       : "Saved CLI report from public wheels. No upstream endorsement implied.") +
     " Showing " +
@@ -135,6 +141,51 @@ function renderRows() {
     " of " +
     matches.length +
     " matching findings. Expand a row for details.";
+  byId("spoken").textContent = matches.length + " matching findings.";
+}
+
+function showCoverage(matrix) {
+  if (!matrix) return;
+  byId("coverage").hidden = false;
+  const count = (items, label) =>
+    items.length + " " + label + (items.length === 1 ? "" : "s");
+  byId("coverageTitle").textContent =
+    "Wheel coverage · " +
+    matrix.baseline_wheels.length +
+    " → " +
+    count(matrix.candidate_wheels, "wheel") +
+    " · " +
+    count(matrix.pairs, "matched pair") +
+    " · " +
+    count(matrix.removed_tags, "tag") +
+    " removed · " +
+    matrix.added_tags.length +
+    " added";
+  const container = byId("tagsChanged");
+  if (!matrix.pairs.length) {
+    container.append(
+      element(
+        "p",
+        "No wheels share a tag. Only platform coverage and candidate requirements were checked.",
+        "fine",
+      ),
+    );
+  }
+  for (const [name, tags, style] of [
+    ["Removed", matrix.removed_tags, "missing"],
+    ["Added", matrix.added_tags, "added"],
+    ["Required", matrix.required_tags, ""],
+  ]) {
+    if (!tags.length) continue;
+    const group = document.createElement("div");
+    group.append(element("strong", name, style));
+    for (const tag of tags.slice(0, 20)) group.append(element("code", tag));
+    if (tags.length > 20)
+      group.append(
+        element("p", tags.length - 20 + " more in the JSON report.", "fine"),
+      );
+    container.append(group);
+  }
 }
 
 function show(report, info = null, version = 0) {
@@ -174,22 +225,28 @@ function show(report, info = null, version = 0) {
   byId("warns").textContent = counts.warn;
   byId("warningLabel").textContent = strict ? "Incl. warnings" : "Warnings";
   byId("other").hidden = !info || info.notes.length < 2;
+  byId("abi").hidden = local || route !== "autobahn" || version !== 1;
+  showCoverage(report.matrix);
   byId("story").hidden = local;
   if (info) {
-    const other = version ? 0 : 1;
+    const other = version === 1 ? 0 : 1;
     if (info.notes.length > 1) {
       byId("other").textContent =
-        (version ? "See earlier wheel" : "Check next release") +
-        " · " +
-        data[route][other].candidate;
+        version === 2
+          ? "Use 25.12.2 baseline"
+          : (version ? "See earlier wheel" : "Check next release") +
+            " · " +
+            data[route][other].candidate;
       byId("other").onclick = () => {
         location.hash = route + (other ? "-next" : "");
       };
     }
     byId("story").href =
-      "https://github.com/miriyaladhanwinn/wheelwitness/blob/v0.1.4/demo/" +
-      info.doc +
-      ".md";
+      route === "autobahn"
+        ? "./wheel-tags.html"
+        : "https://github.com/miriyaladhanwinn/wheelwitness/blob/v0.1.4/demo/" +
+          info.doc +
+          ".md";
   }
   for (const button of filterButtons) {
     const type = button.dataset.filter;
@@ -209,6 +266,15 @@ function show(report, info = null, version = 0) {
   byId("searchBox").value = "";
   renderRows();
   byId("report").hidden = false;
+  byId("spoken").textContent =
+    byId("title").textContent +
+    ". " +
+    byId("decision").textContent +
+    ". " +
+    byId("fails").textContent +
+    " blocking. " +
+    counts.warn +
+    " warnings.";
   if (local) document.querySelector(".summary").focus();
 }
 
@@ -235,12 +301,12 @@ byId("copyStep").onclick = async () => {
 function navigate() {
   invalidate();
   const slug = location.hash.slice(1);
-  const key = slug.replace(/-next$/, "");
+  const key = slug === "autobahn-abi" ? "autobahn" : slug.replace(/-next$/, "");
   const local = slug === "local";
   if (!local) route = Object.hasOwn(examples, key) ? key : "mlx";
   pressed(byId("examplesTab"), !local);
   pressed(byId("localTab"), local);
-  byId("local").hidden = !local;
+  byId("localPanel").hidden = !local;
   byId("examples").hidden = local;
   if (local) return;
   for (const button of caseButtons)
@@ -251,7 +317,12 @@ function navigate() {
       "Examples could not load. Refresh this page or try your own files.",
       true,
     );
-  const index = slug === route + "-next" && data[route].length > 1 ? 1 : 0;
+  const index =
+    slug === "autobahn-abi" && data[route].length === 3
+      ? 2
+      : slug === route + "-next" && data[route].length > 1
+        ? 1
+        : 0;
   show(data[route][index], examples[route], index);
 }
 
@@ -291,7 +362,7 @@ byId("save").onclick = () => {
   const a = document.createElement("a");
   a.href = url;
   a.download =
-    "wheelwitness-" + (byId("local").hidden ? route : "report") + ".json";
+    "wheelwitness-" + (byId("localPanel").hidden ? route : "report") + ".json";
   a.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 };

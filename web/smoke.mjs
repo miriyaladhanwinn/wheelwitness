@@ -4,12 +4,15 @@ import { readdir, readFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { chromium } from "playwright-core";
 
-const [base, matrix] = process.argv.slice(2);
+const [base, matrix, output] = process.argv.slice(2);
 const browser = await chromium.launch({ channel: "chrome", headless: true });
 const errors = [],
   requested = new Set();
 try {
-  const context = await browser.newContext({ acceptDownloads: true });
+  const context = await browser.newContext({
+    acceptDownloads: true,
+    viewport: { width: 1280, height: 720 },
+  });
   const page = await context.newPage();
   const el = (id) => page.locator("#" + id);
   const click = (id) => el(id).click();
@@ -45,6 +48,13 @@ try {
   await expectText("title", "MLX 0.31.2 → 0.32.0");
   await expectText("fails", "8");
   await noOverflow();
+  // Build a current, public-only preview before any comparison files are selected.
+  if (output) {
+    await page.screenshot({
+      path: resolve(output, "preview.png"),
+      clip: { x: 0, y: 0, width: 1280, height: 640 },
+    });
+  }
   await page.locator('[data-filter="fail"]').click();
   await el("searchBox").fill("cuda.pyi");
   assert.equal(await page.locator(".finding").count(), 1);
@@ -56,12 +66,28 @@ try {
   for (const [slug, blockers, warnings] of [
     ["autobahn", 1, 30],
     ["autobahn-next", 0, 30],
+    ["autobahn-abi", 2, 0],
     ["hassette", 0, 12],
     ["threewtoolkit", 2, 0],
   ]) {
     await page.goto(base + "#" + slug);
     await expectText("fails", String(blockers));
     await expectText("warns", String(warnings));
+    if (slug === "autobahn-abi") {
+      await expectText(
+        "coverageTitle",
+        "Wheel coverage · 5 → 5 wheels · 4 matched pairs · 2 tags removed · 2 added",
+      );
+      await click("coverageTitle");
+      assert.match(
+        await el("tagsChanged").innerText(),
+        /cp314-cp314t-manylinux_2_24_aarch64/,
+      );
+      assert.match(
+        await el("tagsChanged").innerText(),
+        /cp314-cp314-manylinux_2_28_aarch64/,
+      );
+    }
     await page.setViewportSize({ width: 360, height: 760 });
     await noOverflow();
   }
@@ -70,6 +96,8 @@ try {
     "Examples should not download Python",
   );
   await click("localTab");
+  await el("localPanel").waitFor({ state: "visible" });
+  assert.equal(await page.evaluate(() => window.scrollY), 0);
   await click("compare");
   await expectText("progress", "Choose wheels for both releases.");
   await click("demo");
@@ -114,6 +142,10 @@ try {
   await click("compare");
   await completed();
   await expectText("decision", "Blocked");
+  await expectText(
+    "coverageTitle",
+    "Wheel coverage · 2 → 1 wheel · 1 matched pair · 1 tag removed · 0 added",
+  );
   assert.match(await el("rows").innerText(), /wheel-tag-removed/);
   await choose("candidate", "repaired");
   assert.equal(await el("report").isVisible(), false);
@@ -122,6 +154,19 @@ try {
   await expectText("decision", "Passed");
   await expectText("fails", "0");
   await noOverflow();
+  await page.goto(base + "wheel-tags.html");
+  await noOverflow();
+  if (output) {
+    await page.setViewportSize({ width: 1280, height: 720 });
+    await page.screenshot({
+      path: resolve(output, "wheel-tags.png"),
+      clip: { x: 0, y: 0, width: 1280, height: 640 },
+    });
+    await page.setViewportSize({ width: 360, height: 760 });
+  }
+  await page.locator('a[href="./#autobahn-abi"]').click();
+  await expectText("title", "Autobahn 26.6.2 → 26.7.1");
+  await expectText("fails", "2");
   await page.goto(base + "about.html");
   const licenses = await page
     .locator('a[href^="./runtime/"]')

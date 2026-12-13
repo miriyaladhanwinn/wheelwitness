@@ -21,7 +21,7 @@ FAIL wheel-tag-removed cp312-cp312-manylinux_2_28_aarch64: no candidate advertis
 WheelWitness: FAIL (1 blocking)
 ```
 
-[Explore a real ARM64 matrix](https://miriyaladhanwinn.github.io/wheelwitness/#autobahn) · [Read the matrix rules](https://github.com/miriyaladhanwinn/wheelwitness/blob/main/docs/matrix.md) · [Replay public releases](https://github.com/miriyaladhanwinn/wheelwitness/blob/main/demo/README.md)
+[How five wheels lost two compatibility tags](https://miriyaladhanwinn.github.io/wheelwitness/wheel-tags.html) · [Read the matrix rules](https://github.com/miriyaladhanwinn/wheelwitness/blob/main/docs/matrix.md) · [Replay public releases](https://github.com/miriyaladhanwinn/wheelwitness/blob/main/demo/README.md)
 
 ## What it catches on published wheels
 

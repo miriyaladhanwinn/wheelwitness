@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="referrer" content="no-referrer" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'"
+    />
+    <title>
+      How five Python wheels lost two compatibility tags · WheelWitness
+    </title>
+    <meta
+      name="description"
+      content="Two releases shipped five Linux ARM64 wheels each. See how cp314 and cp314t changed Python 3.14 coverage and reproduce the comparison with public files."
+    />
+    <link
+      rel="canonical"
+      href="https://miriyaladhanwinn.github.io/wheelwitness/wheel-tags.html"
+    />
+    <meta
+      property="og:title"
+      content="How five Python wheels lost two compatibility tags"
+    />
+    <meta
+      property="og:description"
+      content="Follow the difference between cp314 and cp314t in a real Linux ARM64 release matrix."
+    />
+    <meta property="og:type" content="article" />
+    <meta
+      property="og:url"
+      content="https://miriyaladhanwinn.github.io/wheelwitness/wheel-tags.html"
+    />
+    <meta
+      property="og:image"
+      content="https://miriyaladhanwinn.github.io/wheelwitness/wheel-tags.png"
+    />
+    <meta
+      property="og:image:alt"
+      content="Two five-wheel releases showing a change from the free-threaded to the standard CPython 3.14 ABI"
+    />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" href="./mark.svg" />
+    <link rel="stylesheet" href="./app.css" />
+    <link rel="stylesheet" href="./guide.css" />
+  </head>
+  <body>
+    <header>
+      <div class="wrap bar">
+        <a class="brand" href="./"
+          ><img width="32" height="32" src="./mark.svg" alt="" />WheelWitness</a
+        >
+        <nav aria-label="Project">
+          <a
+            class="guide"
+            href="https://github.com/miriyaladhanwinn/wheelwitness"
+            >GitHub</a
+          ><a class="install" href="./#local">Compare wheels</a>
+        </nav>
+      </div>
+    </header>
+    <main class="wrap">
+      <article class="lesson">
+        <p class="eyebrow">Release engineering &nbsp; / &nbsp; Linux ARM64</p>
+        <h1>How five Python wheels lost two compatibility tags</h1>
+        <p class="lead">
+          Two Autobahn releases shipped five manylinux ARM64 wheels each. Look
+          at the middle of the CPython 3.14 filename and a one-letter change
+          tells a different story.
+        </p>
+        <figure>
+          <div class="change">
+            <div>
+              <span>26.6.2 · 5 wheels</span>
+              <code>cp314-<mark>cp314t</mark></code>
+              <strong>Free-threaded</strong>
+            </div>
+            <span aria-hidden="true">→</span>
+            <div>
+              <span>26.7.1 · 5 wheels</span>
+              <code>cp314-<mark>cp314</mark></code>
+              <strong>Standard</strong>
+            </div>
+          </div>
+          <figcaption>
+            Both filenames advertise the same pair of ARM64 platform tags for
+            manylinux 2.24 and 2.28.
+          </figcaption>
+        </figure>
+        <div class="links">
+          <a class="primary" href="./#autobahn-abi"
+            >Inspect both removed tags →</a
+          ><a href="#replay">Reproduce locally</a>
+        </div>
+
+        <h2>Read the middle field</h2>
+        <p>
+          A
+          <a
+            href="https://packaging.python.org/en/latest/specifications/platform-compatibility-tags/"
+            >wheel compatibility tag</a
+          >
+          specifies a Python interpreter, an application binary interface (ABI)
+          and a platform. An ABI describes how compiled code interacts with the
+          interpreter.
+        </p>
+        <p>
+          Both builds target CPython 3.14. In
+          <a href="https://pypi.org/project/autobahn/26.6.2/#files">26.6.2</a>,
+          the second field is <code>cp314t</code>. The
+          <a
+            href="https://docs.python.org/3.14/howto/free-threading-extensions.html#building-extensions-for-the-free-threaded-build"
+            >trailing t</a
+          >
+          marks the free-threaded ABI. In
+          <a href="https://pypi.org/project/autobahn/26.7.1/#files">26.7.1</a>,
+          the field is <code>cp314</code> for the standard ABI.
+        </p>
+
+        <h2>Why one file accounts for two changes</h2>
+        <p>
+          The filename compresses two platforms into a dot-separated list.
+          Expand the list and each platform gets its own compatibility tag.
+          These are the two names the newer wheel no longer advertises.
+        </p>
+        <pre><code>cp314-cp314t-manylinux_2_24_aarch64
+cp314-cp314t-manylinux_2_28_aarch64</code></pre>
+        <p>
+          The new wheel adds both standard <code>cp314</code> equivalents. Four
+          other wheel pairs still have matching tags. Checking only the total
+          number of files, or only the pairs that matched, misses the change.
+        </p>
+
+        <h2>Choose a baseline that answers your question</h2>
+        <p>
+          Requiring standard CPython 3.12 and 3.14 on manylinux 2.28 answers a
+          coverage question. Comparing with a prior release also checks which
+          builds disappeared. The same candidate can pass the first check and
+          fail the second.
+        </p>
+        <table>
+          <caption>
+            Autobahn 26.7.1 with the same two required tags
+          </caption>
+          <thead>
+            <tr>
+              <th scope="col">Baseline</th>
+              <th scope="col">Result</th>
+              <th scope="col">Reason</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <th scope="row"><a href="./#autobahn-next">25.12.2</a></th>
+              <td>Pass</td>
+              <td>Both required tags exist. Earlier tags remain covered.</td>
+            </tr>
+            <tr>
+              <th scope="row">26.6.2</th>
+              <td>Block</td>
+              <td>
+                Both required tags exist. Two free-threaded tags disappeared.
+              </td>
+            </tr>
+          </tbody>
+        </table>
+
+        <h2 id="replay">Reproduce it from public wheels</h2>
+        <p>
+          In a Python 3.10+ virtual environment, run these commands in a POSIX
+          shell. The helper downloads 21 hash-pinned public wheels across five
+          versions, then checks the expected outcomes. The last command runs
+          offline and intentionally exits 1.
+        </p>
+        <pre><code>git clone https://github.com/miriyaladhanwinn/wheelwitness.git
+cd wheelwitness
+python -m pip install .
+python demo/replay.py --case autobahn --download-to arm-wheels
+
+wheelwitness --matrix \
+  arm-wheels/autobahn/26.6.2 \
+  arm-wheels/autobahn/26.7.1 \
+  --require-tag cp312-cp312-manylinux_2_28_aarch64 \
+  --require-tag cp314-cp314-manylinux_2_28_aarch64 \
+  --quiet</code></pre>
+        <p>
+          Change the baseline to <code>25.12.2</code> to reproduce the pass. See
+          the
+          <a
+            href="https://github.com/miriyaladhanwinn/wheelwitness/blob/v0.1.4/demo/autobahn-replay.md"
+            >full replay</a
+          >
+          and
+          <a
+            href="https://github.com/miriyaladhanwinn/wheelwitness/blob/v0.1.4/demo/wheels.lock.json"
+            >input hashes</a
+          >.
+        </p>
+        <p>
+          Exact tag changes can be intentional. Review your support policy,
+          exercise pip in the environments you support and run installed-wheel
+          tests. This historical comparison covers only the named Linux ARM64
+          artifacts. It makes no claim about upstream use of WheelWitness.
+        </p>
+        <aside>
+          <h2>Check your next release</h2>
+          <p>
+            Try a
+            <a
+              href="https://github.com/miriyaladhanwinn/wheelwitness/blob/main/demo/pypi-trial.md"
+              >public PyPI release pair</a
+            >
+            or <a href="./#local">compare local files</a>. Use report-only mode
+            for a first CI run. If a finding changes your release decision or
+            turns out to be noise,
+            <a
+              href="https://github.com/miriyaladhanwinn/wheelwitness/issues/new?template=release_trial.md"
+              >share a short example</a
+            >.
+          </p>
+        </aside>
+      </article>
+    </main>
+    <footer class="wrap">
+      <span>WheelWitness · MIT</span>
+      <div>
+        <a href="./">Open the comparison tool</a
+        ><a href="https://github.com/miriyaladhanwinn/wheelwitness"
+          >Source on GitHub</a
+        ><a href="./about.html">Privacy &amp; licenses</a>
+      </div>
+    </footer>
+  </body>
+</html>

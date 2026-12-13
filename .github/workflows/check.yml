@@ -1,6 +1,11 @@
 name: Test wheel contracts
 on:
   workflow_dispatch:
+    inputs:
+      attest:
+        description: Sign the verified wheel, source archive and checksums from main for a GitHub release
+        type: boolean
+        default: false
   push:
   pull_request:
 permissions:
@@ -68,6 +73,41 @@ jobs:
           tar -xzf candidate/*.tar.gz
           cd wheelwitness-*/
           python -m unittest discover -s tests -v
+      - name: Generate a checksum manifest
+        working-directory: ${{ runner.temp }}/candidate
+        run: |
+          sha256sum -- *.whl *.tar.gz > SHA256SUMS
+          sha256sum --check SHA256SUMS
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: tested-distributions
+          path: ${{ runner.temp }}/candidate/
+          if-no-files-found: error
+          retention-days: 7
+  attest:
+    if: github.event_name == 'workflow_dispatch' && inputs.attest && github.ref == 'refs/heads/main' && github.repository == 'miriyaladhanwinn/wheelwitness'
+    needs: [test, composite, package]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: tested-distributions
+          path: dist
+      - name: Verify the transferred files
+        working-directory: dist
+        run: sha256sum --check SHA256SUMS
+      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: |
+            dist/*.whl
+            dist/*.tar.gz
+            dist/SHA256SUMS
+          create-storage-record: false
   composite:
     runs-on: ubuntu-latest
     timeout-minutes: 10

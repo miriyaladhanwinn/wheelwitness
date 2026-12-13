@@ -1,4 +1,5 @@
 """The composite action uses this same runner wrapper on GitHub."""
+import json
 import os
 from pathlib import Path
 from subprocess import run
@@ -20,11 +21,11 @@ class ActionBridgeTest(unittest.TestCase):
         self.output = self.root / "action output.txt"
         self.summary = self.root / "step summary.md"
 
-    def invoke(self, candidate, expected, strict="false", *, report_only="false", comparison_code=None, required_paths=""):
+    def invoke(self, candidate, expected, strict="false", *, report_only="false", comparison_code=None, required_paths="", waivers="", as_of=""):
         env = {
             **os.environ,
             "WW_BASELINE": str(self.before), "WW_CANDIDATE": str(candidate),
-            "WW_PYTHON_TARGETS": "3.10 3.11", "WW_STRICT": strict, "WW_WAIVERS": "",
+            "WW_PYTHON_TARGETS": "3.10 3.11", "WW_STRICT": strict, "WW_WAIVERS": str(waivers), "WW_AS_OF": as_of,
             "WW_REPORT_ONLY": report_only, "WW_REQUIRED_PATHS": required_paths,
             "GITHUB_OUTPUT": str(self.output), "GITHUB_STEP_SUMMARY": str(self.summary),
         }
@@ -79,3 +80,21 @@ class ActionBridgeTest(unittest.TestCase):
         self.assertIn("exact relative installed file path",
                       self.invoke(make_wheel(self.root, "1.1"), 2, report_only="true",
                                   required_paths="../outside"))
+
+    def test_replay_date_preserves_waiver_expiry_boundary(self):
+        policy = self.root / "policy.json"
+        policy.write_text(json.dumps({"waivers": [{
+            "rule": "entry-point-removed", "subject": "console_scripts:demo",
+            "reason": "documented removal", "expires": "2027-01-01",
+        }]}), encoding="utf-8")
+        candidate = make_wheel(self.root, "1.1", entries="")
+        self.assertIn("documented removal", self.invoke(candidate, 0, waivers=policy, as_of="2027-01-01"))
+        self.output.unlink()
+        self.summary.unlink()
+        expired = self.invoke(candidate, 0, waivers=policy, as_of="2027-01-02",
+                              report_only="true", comparison_code=1)
+        self.assertIn("waiver-expired", expired)
+
+    def test_invalid_replay_date_is_an_input_error_even_in_report_only(self):
+        summary = self.invoke(make_wheel(self.root, "1.1"), 2, as_of="2027-02-29", report_only="true")
+        self.assertIn("as-of must be a valid calendar date in YYYY-MM-DD format", summary)

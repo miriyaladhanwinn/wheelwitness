@@ -4,6 +4,10 @@
 
 **Catch a missing platform build, CLI command, type stub or data file before publishing a Python release.** WheelWitness compares two wheels or two directories of wheels. It reads local archives offline, without installing, importing, extracting or executing their contents.
 
+[**Try it in your browser**](https://miriyaladhanwinn.github.io/wheelwitness/) · [Compare your own wheels](https://miriyaladhanwinn.github.io/wheelwitness/#local) · [Install the CLI](#quick-start) · [Set up GitHub Actions](#github-actions)
+
+Start with [eight missing type stubs in MLX](https://miriyaladhanwinn.github.io/wheelwitness/#mlx), then switch to the repaired wheel. The public examples are saved reports. **My wheels** runs the released Python checker on your device and generates a report-only CI step. Your files stay in the browser. [Privacy and limits](https://miriyaladhanwinn.github.io/wheelwitness/about.html)
+
 A build matrix can finish green even when a job disappears. If last week's release included a Linux ARM64 wheel and today's build produces only Windows, checking the Windows pair alone misses the gap.
 
 ```sh
@@ -15,7 +19,7 @@ FAIL wheel-tag-removed cp312-cp312-manylinux_2_28_aarch64: no candidate advertis
 WheelWitness: FAIL (1 blocking)
 ```
 
-[Run the example](#quick-start) · [Try the GitHub Action](#github-actions) · [Read the matrix rules](https://github.com/miriyaladhanwinn/wheelwitness/blob/main/docs/matrix.md) · [Replay public releases](https://github.com/miriyaladhanwinn/wheelwitness/blob/main/demo/README.md)
+[Explore a real ARM64 matrix](https://miriyaladhanwinn.github.io/wheelwitness/#autobahn) · [Read the matrix rules](https://github.com/miriyaladhanwinn/wheelwitness/blob/main/docs/matrix.md) · [Replay public releases](https://github.com/miriyaladhanwinn/wheelwitness/blob/main/demo/README.md)
 
 ## What it catches on published wheels
 
@@ -36,7 +40,7 @@ WheelWitness ran these historical checks on public files. They demonstrate tool 
 Use Python 3.10+ in a virtual environment. Install the [v0.1.4 release](https://github.com/miriyaladhanwinn/wheelwitness/releases/tag/v0.1.4) to check your own wheels.
 
 ```sh
-python -m pip install https://github.com/miriyaladhanwinn/wheelwitness/releases/download/v0.1.4/wheelwitness-0.1.4-py3-none-any.whl
+python -m pip install "https://github.com/miriyaladhanwinn/wheelwitness/releases/download/v0.1.4/wheelwitness-0.1.4-py3-none-any.whl#sha256=51c8008f752b34f1ddf88cefc0d78a58b6d13c821bc2acc97b4c062f9528812f"
 wheelwitness --version
 ```
 

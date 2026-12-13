@@ -1,0 +1,9 @@
+{
+  "name": "wheelwitness-browser-tests",
+  "private": true,
+  "type": "module",
+  "description": "Test the static WheelWitness site using the Chrome installed on the CI runner",
+  "devDependencies": {
+    "playwright-core": "1.66.0"
+  }
+}

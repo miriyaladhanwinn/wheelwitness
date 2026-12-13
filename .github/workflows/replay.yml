@@ -6,6 +6,9 @@ on:
       - ".github/workflows/replay.yml"
       - "demo/replay.py"
       - "demo/wheels.lock.json"
+      - "web/build.py"
+      - "web/examples.py"
+      - "web/public/examples.json"
       - "pyproject.toml"
       - "src/**"
 permissions:
@@ -29,6 +32,7 @@ jobs:
           python demo/replay.py --download-to "$RUNNER_TEMP/wheels" | tee online.txt
           python demo/replay.py --wheel-dir "$RUNNER_TEMP/wheels" > offline.txt
           diff -u online.txt offline.txt
+          python web/examples.py "$RUNNER_TEMP/wheels" --check
           {
             echo '## WheelWitness public release replays'
             echo 'Each file matched the pinned SHA-256 and size. Offline results matched the first run.'

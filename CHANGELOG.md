@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Try four public release examples and compare local wheels in a [browser](https://miriyaladhanwinn.github.io/wheelwitness/). Export JSON or a report-only GitHub Actions step. The browser runs the published v0.1.4 checker.
+
 ## 0.1.4 (2026-12-13)
 
 - Compare complete wheel directories with `--matrix`. Check exact tag losses across split and merged wheels, and require explicit platform builds with `--require-tag`.

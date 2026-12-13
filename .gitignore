@@ -10,3 +10,5 @@ demo-out/
 matrix-demo/
 .coverage
 .ruff_cache/
+_site/
+web/node_modules/

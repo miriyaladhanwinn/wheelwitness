@@ -6,6 +6,7 @@ import argparse
 import base64
 import hashlib
 import io
+import os
 import shutil
 import subprocess
 import sys
@@ -59,14 +60,6 @@ def verified(name: str, cache: Path | None) -> bytes:
 
 def build(output: Path, cache: Path | None) -> None:
     shutil.copytree(HERE / "public", output)
-    subprocess.run(
-        [
-            sys.executable,
-            str(HERE.parent / "demo/make_wheels.py"),
-            str(output / "sample"),
-        ],
-        check=True,
-    )
     runtime = output / "runtime"
     runtime.mkdir()
     for name in ASSETS:
@@ -95,6 +88,17 @@ def build(output: Path, cache: Path | None) -> None:
                         )
         else:
             (runtime / name).write_bytes(data)
+    # Use the same verified packaging archive even on a clean Python installation.
+    subprocess.run(
+        [
+            sys.executable,
+            "-S",
+            str(HERE.parent / "demo/make_wheels.py"),
+            str(output / "sample"),
+        ],
+        env={**os.environ, "PYTHONPATH": str((runtime / "packaging.zip").resolve())},
+        check=True,
+    )
     print(f"Built {output} with verified WheelWitness 0.1.4 and Pyodide 314.0.8")
 
 

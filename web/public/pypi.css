@@ -1,0 +1,252 @@
+.panel {
+  padding: 26px 28px;
+  border: 1px solid var(--line);
+  background: white;
+  border-radius: 16px;
+  box-shadow: 0 2px 4px #1d335406;
+  margin: 18px 0;
+  overflow-wrap: anywhere;
+}
+.presets,
+.steps,
+.measurements {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.presets {
+  flex-wrap: wrap;
+  font-size: 14px;
+  margin-bottom: 23px;
+}
+.presets span {
+  font-weight: 600;
+  margin-right: 4px;
+}
+.presets button {
+  color: var(--blue);
+  border: 1px solid #d7e2f8;
+  padding: 6px 12px;
+}
+.presets button:hover,
+.presets button[aria-pressed="true"] {
+  color: #153fa7;
+  border-color: #6889ec;
+  background: #eff4ff;
+}
+form .options {
+  display: grid;
+  gap: 18px;
+  grid-template-columns: 1.4fr 1fr 1fr;
+}
+form .options input,
+#tag {
+  font: 16px var(--mono);
+  padding: 11px 12px;
+  background: #fcfdff;
+}
+#filter {
+  margin: 20px 0;
+}
+#filter label {
+  display: block;
+  color: var(--muted);
+  font-size: 14px;
+  margin-top: 12px;
+}
+#tag {
+  display: block;
+  width: 100%;
+  margin-top: 6px;
+  border: 1px solid #bfcde3;
+  border-radius: 6px;
+}
+summary {
+  font-size: 14px;
+  cursor: pointer;
+  font-weight: 600;
+}
+#tagNote,
+#shareStatus {
+  color: var(--blue);
+}
+.actions > span {
+  color: var(--muted);
+  font-size: 13px;
+  flex: 1 1 260px;
+}
+form .actions,
+#overview > .actions {
+  gap: 18px;
+  padding-top: 20px;
+  border-top: 1px solid var(--line);
+}
+.primary span {
+  font-size: 17px;
+  line-height: 1;
+}
+.head {
+  flex-wrap: wrap;
+  margin: 0;
+  gap: 10px;
+}
+.head .actions {
+  gap: 0;
+}
+.head h2 {
+  font-size: 22px;
+  line-height: 1.3;
+  letter-spacing: -0.6px;
+  scroll-margin-top: 28px;
+}
+#scope,
+#note,
+#shareStatus {
+  font-size: 14px;
+  margin-top: 7px;
+}
+#scope,
+#note {
+  color: var(--muted);
+}
+.measurements {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 1px;
+  background: #314361;
+  border-radius: 12px;
+  overflow: hidden;
+  margin: 20px 0 14px;
+}
+.measurements div {
+  color: #d9e4ff;
+  font-size: 14px;
+  background: #132442;
+  padding: 16px 20px;
+}
+.measurements strong {
+  display: block;
+  font-size: 26px;
+  color: white;
+  line-height: 1.35;
+  font-variant-numeric: tabular-nums;
+}
+#removed.active {
+  color: #ffb4aa;
+}
+#added.active {
+  color: #76ead6;
+}
+#verdict {
+  color: #166651;
+}
+#verdict.failed {
+  color: #a22a19;
+}
+#changes code,
+#findings details {
+  display: block;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 14px;
+}
+#changes code {
+  font: 13px var(--mono);
+}
+#changes code span {
+  display: inline-block;
+  width: 74px;
+  font-family: system-ui, sans-serif;
+  color: #187156;
+}
+#changes code .lost {
+  color: #9f382b;
+}
+#findings {
+  margin: 16px 0;
+}
+#findings p {
+  margin-top: 8px;
+  font-size: 14px;
+  color: var(--muted);
+}
+#report a {
+  font-size: 14px;
+  margin-right: 12px;
+}
+.steps {
+  align-items: start;
+  gap: 40px;
+  margin: 30px 0;
+}
+.steps div {
+  flex: 1;
+}
+.steps h2 {
+  font-size: 17px;
+  letter-spacing: -0.3px;
+}
+.steps p {
+  color: var(--muted);
+  font-size: 14px;
+  margin-top: 7px;
+  line-height: 1.65;
+}
+.steps a {
+  display: inline;
+}
+@media (max-width: 680px) {
+  .panel {
+    padding: 18px 16px;
+  }
+  .presets {
+    gap: 6px;
+    margin-bottom: 18px;
+  }
+  .presets span {
+    width: 100%;
+    margin-bottom: 4px;
+  }
+  .presets button {
+    font-size: 13px;
+    padding: 6px 8px;
+  }
+  form .options {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 12px;
+  }
+  form .options label:first-child {
+    grid-column: span 2;
+  }
+  form .options label {
+    font-size: 13px;
+  }
+  .primary {
+    width: 100%;
+  }
+  .measurements {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .measurements div {
+    padding: 12px;
+    font-size: 13px;
+  }
+  .measurements strong {
+    font-size: 22px;
+  }
+  .steps {
+    flex-direction: column;
+    gap: 20px;
+  }
+  .head .clear {
+    padding: 6px 12px 6px 0;
+    font-size: 13px;
+  }
+  .head {
+    align-items: start;
+  }
+  form .actions,
+  #overview > .actions {
+    gap: 12px;
+  }
+}

@@ -26,9 +26,9 @@
         <h1>Privacy &amp; licenses</h1>
         <h2>What the browser does</h2>
         <p>
-          The four examples are saved reports from the released CLI. They show
-          historical behavior of public artifacts. A case study does not imply
-          that the upstream project uses WheelWitness.
+          The four example projects have saved reports from the released CLI.
+          They show historical behavior of public artifacts. A case study does
+          not imply that the upstream project uses WheelWitness.
         </p>
         <p>
           In <a href="./#local">My wheels</a>, a dedicated web worker runs the
@@ -73,6 +73,26 @@
             >matrix guide</a
           >
           for exact tag matching.
+        </p>
+        <h2>Checking public PyPI releases</h2>
+        <p>
+          The separate <a href="./pypi.html">PyPI page</a> has no local file
+          picker. Opening it or filling in an example makes no request to PyPI.
+          <strong>Preview tags</strong> sends the public project and versions to
+          pypi.org. Only <strong>Check wheel contents</strong> requests selected
+          files from files.pythonhosted.org. Both hosts receive normal request
+          information. The browser checks the file sizes and SHA-256 hashes
+          against the current index. These checks do not establish publisher
+          identity or safety.
+        </p>
+        <p>
+          Use public package names only. A copied trial link includes the
+          project, both versions and the optional tag in its URL fragment.
+          Anyone with the link can read those fields. Links do not contain the
+          results. The file manifest records what PyPI listed when you ran the
+          preview. Wheel inspection uses the same browser size limits and starts
+          a fresh two-minute timeout. Editing the inputs or leaving the page
+          ends the trial.
         </p>
         <h2>Source and licenses</h2>
         <p>

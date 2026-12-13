@@ -4,6 +4,7 @@ import { readFile, readdir } from "node:fs/promises";
 import { resolve, join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { spawnSync } from "node:child_process";
+import { checkTrial } from "./trial-test.mjs";
 
 const [site, matrix, python = "python"] = process.argv.slice(2);
 const url = pathToFileURL(resolve(site) + "/");
@@ -23,6 +24,7 @@ const files = async (dir) =>
       .map(async (name) => new File([await readFile(join(dir, name))], name)),
   );
 const [before, after] = await files(join(site, "sample"));
+await checkTrial(py, evaluate, url, before, after);
 const config = {
   baseline: [before],
   candidate: [after],

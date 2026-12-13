@@ -2,8 +2,8 @@
 
 ## Unreleased
 
+- [Preview two public PyPI releases](https://miriyaladhanwinn.github.io/wheelwitness/pypi.html) by filename tags. Check contents after confirming the download, save the manifest and share a link to the versions. The separate local file page stays offline with respect to PyPI.
 - Inspect matched wheel counts and added, removed and required tags in the browser. [Compare two five-wheel builds](https://miriyaladhanwinn.github.io/wheelwitness/wheel-tags.html) that target different CPython 3.14 ABIs.
-
 - Try four public release examples and compare local wheels in a [browser](https://miriyaladhanwinn.github.io/wheelwitness/). Export JSON or a report-only GitHub Actions step. The browser runs the published v0.1.4 checker.
 - Compare two versions of a public PyPI project from a fork or checkout with the [optional trial helper](https://github.com/miriyaladhanwinn/wheelwitness/blob/main/demo/pypi-trial.md). Save the verified input manifest and rerun the comparison offline.
 

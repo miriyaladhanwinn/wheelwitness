@@ -198,16 +198,21 @@ h2 {
   background: #e9eef6;
   flex: none;
 }
-.switch button {
+.switch button,
+.switch a {
   padding: 9px 15px;
   color: #526079;
+  font-size: 14px;
+  font-weight: 600;
+  justify-content: center;
 }
 .switch button[aria-pressed="true"] {
   background: white;
   color: var(--ink);
   box-shadow: 0 1px 4px #1a2e4624;
 }
-.switch button:hover {
+.switch button:hover,
+.switch a:hover {
   color: var(--blue);
 }
 .case-list {
@@ -792,7 +797,8 @@ small {
   .switch {
     width: 100%;
   }
-  .switch button {
+  .switch button,
+  .switch a {
     flex: 1;
     padding-inline: 5px;
   }

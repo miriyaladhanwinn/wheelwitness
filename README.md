@@ -8,7 +8,7 @@
 
 Start with [eight missing type stubs in MLX](https://miriyaladhanwinn.github.io/wheelwitness/#mlx), then switch to the repaired wheel. The public examples are saved reports. **My wheels** runs the released Python checker on your device and generates a report-only CI step. Your files stay in the browser. [Privacy and limits](https://miriyaladhanwinn.github.io/wheelwitness/about.html)
 
-**Already publish to PyPI?** [Try two releases of your own package](https://github.com/miriyaladhanwinn/wheelwitness/blob/main/demo/pypi-trial.md) in a fork or a local checkout. No changes to your release pipeline are needed.
+**Already publish to PyPI?** [Compare two public versions in your browser](https://miriyaladhanwinn.github.io/wheelwitness/pypi.html). Preview the tags before downloading any wheels. Check the contents, save the input manifest and share a link to the same versions. A [fork or local checkout](https://github.com/miriyaladhanwinn/wheelwitness/blob/main/demo/pypi-trial.md) also supports required tags and files.
 
 A build matrix can finish green even when a job disappears. If last week's release included a Linux ARM64 wheel and today's build produces only Windows, checking the Windows pair alone misses the gap.
 

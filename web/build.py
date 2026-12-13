@@ -62,6 +62,10 @@ def build(output: Path, cache: Path | None) -> None:
     shutil.copytree(HERE / "public", output)
     runtime = output / "runtime"
     runtime.mkdir()
+    # Only the public PyPI page uses this helper. Do not mount it in the local worker.
+    with ZipFile(runtime / "trial.zip", "w") as bundle:
+        for source in (HERE / "pypi_bridge.py", HERE.parent / "demo/pypi_manifest.py"):
+            bundle.write(source, arcname=source.name)
     for name in ASSETS:
         data = verified(name, cache)
         if name.endswith(".tgz"):

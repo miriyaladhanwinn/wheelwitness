@@ -5,16 +5,18 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
-import re
 import sys
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from urllib.error import HTTPError
-from urllib.parse import quote, unquote, urlsplit
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
-from packaging.utils import canonicalize_name, parse_wheel_filename
 from packaging.version import Version
+
+if __package__:
+    from .pypi_manifest import index_url, parse_release, validate
+else:
+    from pypi_manifest import index_url, parse_release, validate
 
 MAX_JSON = 4 * 1024 * 1024
 MAX_DOWNLOAD = 256 * 1024 * 1024
@@ -42,59 +44,14 @@ def fetch(url: str, limit: int) -> bytes:
 
 
 def release(project: str, version: Version, tag: str) -> dict:
-    url = f"https://pypi.org/pypi/{project}/{quote(str(version), safe='')}/json"
-    document = json.loads(fetch(url, MAX_JSON))
-    info = document["info"]
-    if canonicalize_name(info["name"]) != project or Version(info["version"]) != version:
-        raise ValueError("PyPI returned a different project or version")
-    files = []
-    skipped = {"yanked": 0, "other_tags": 0}
-    seen = set()
-    for item in document["urls"]:
-        if item["packagetype"] != "bdist_wheel":
-            continue
-        if item["yanked"]:
-            skipped["yanked"] += 1
-            continue
-        name = item["filename"]
-        if not re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9_.!+-]{1,250}\.whl", name):
-            raise ValueError("Invalid wheel filename in PyPI response")
-        dist, parsed, _, tags = parse_wheel_filename(name)
-        if dist != project or parsed != version:
-            raise ValueError(f"Unexpected distribution or version in {name}")
-        if tag and tag not in {str(value) for value in tags}:
-            skipped["other_tags"] += 1
-            continue
-        if name.casefold() in seen:
-            raise ValueError(f"Duplicate wheel filename in PyPI response for {version}")
-        seen.add(name.casefold())
-        address = urlsplit(item["url"])
-        if (address.scheme != "https" or address.netloc != "files.pythonhosted.org"
-                or not address.path.startswith("/packages/") or address.query or address.fragment
-                or unquote(address.path.rsplit("/", 1)[-1]) != name):
-            raise ValueError(f"Unexpected PyPI file URL for {name}")
-        size, digest = item["size"], item["digests"]["sha256"]
-        if type(size) is not int or size <= 0 or not re.fullmatch("[0-9a-f]{64}", digest):
-            raise ValueError(f"Invalid size or SHA-256 for {name}")
-        files.append({"filename": name, "url": item["url"], "size": size, "sha256": digest})
-    if not files:
-        raise ValueError(f"No matching, non-yanked wheels for {project} {version}. Check the tag or try the full matrix.")
-    return {"version": str(version), "source": url, "skipped": skipped,
-            "files": sorted(files, key=lambda item: item["filename"])}
+    document = json.loads(fetch(index_url(project, version), MAX_JSON))
+    return parse_release(document, project, version, tag)
 
 
 def stage(project: str, before: str, after: str, output: Path, tag: str = "") -> dict:
     if output.exists() or output.is_symlink():
         raise ValueError("Choose a new output directory")
-    if len(project) > 200 or max(len(before), len(after)) > 128:
-        raise ValueError("Project or version is too long")
-    project = canonicalize_name(project, validate=True)
-    old, new = Version(before), Version(after)
-    if old == new:
-        raise ValueError("Choose two different versions")
-    if tag and not re.fullmatch("[a-z0-9_]+-[a-z0-9_]+-[a-z0-9_]+", tag, re.IGNORECASE | re.ASCII):
-        raise ValueError("Use one expanded interpreter-abi-platform tag or omit --tag")
-    tag = tag.lower()
+    project, old, new, tag = validate(project, before, after, tag)
     manifest = {"project": project, "tag": tag or None, "previous": release(project, old, tag),
                 "candidate": release(project, new, tag)}
     files = [item for side in ("previous", "candidate") for item in manifest[side]["files"]]

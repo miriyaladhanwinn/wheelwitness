@@ -1,8 +1,18 @@
 # Try two public PyPI releases
 
-Compare a package you maintain without editing a build pipeline. You can use a fork or a local checkout. The optional helper contacts PyPI to stage the files. The comparison runs offline and never installs the wheels being inspected.
+Compare a package you maintain without editing a build pipeline. Use the public browser trial, a fork or a local checkout. All three contact PyPI for public metadata and compare selected files on the device or runner without installing them.
 
 For unpublished or sensitive builds, use the [local CLI](../README.md#quick-start) on files you already have. A public Actions run exposes the project, versions, policy and report to everyone.
+
+## Try it in a browser
+
+1. Open the [public trial](https://miriyaladhanwinn.github.io/wheelwitness/pypi.html). Enter a public package and two exact versions, or start with [MLX on macOS ARM64](https://miriyaladhanwinn.github.io/wheelwitness/pypi.html#project=mlx&before=0.31.2&after=0.32.0&tag=cp312-cp312-macosx_15_0_arm64). Opening a link only fills in the form.
+2. Select **Preview tags** to send the project and versions to PyPI. This loads the browser runtime and checks advertised filenames. Review any removed tags and the download size. **Save manifest** records the selected file URLs, byte counts and hashes. **Copy trial link** shares only the inputs. PyPI metadata can change.
+3. Choose **Check wheel contents** to download the selected wheels from files.pythonhosted.org. The browser verifies every file against the manifest and runs the default matrix policy. Download the JSON report or change the versions and repeat. The MLX example should show eight missing stubs. Try **MLX repaired** to check the next version.
+
+The browser accepts 128 wheels and 128 MiB combined for file inspection. A large release can still be useful for a tag preview. Try a shared tag to compare fewer files. The [saved Autobahn report](https://miriyaladhanwinn.github.io/wheelwitness/#autobahn-abi) focuses on Linux ARM64. The unfiltered PyPI trial includes other platforms as well.
+
+For a required tag or file, use a fork or the CLI below. See the [privacy and limits](https://miriyaladhanwinn.github.io/wheelwitness/about.html) before sharing results.
 
 ## Run in a fork
 

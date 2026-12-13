@@ -34,4 +34,15 @@ Use 0.16.0 as a known-good reference to test a future recurrence. The second com
 wheelwitness hermes_agent-0.16.0-py3-none-any.whl hermes_agent-0.15.0-py3-none-any.whl --format json
 ```
 
-It reports 72 `installed-path-removed` warnings for manifests, among other changes. Those generic path findings are review warnings by default, not hard failures. For assets required on every release, keep a direct presence assertion in CI alongside the before/after comparison. A useful next WheelWitness feature would be an opt-in list of required candidate paths, which would catch omissions even when the baseline already lacks them.
+It reports 72 `installed-path-removed` warnings for manifests, among other changes. Ordinary file removals are warnings by default.
+
+## Make the required paths explicit
+
+Run `python demo/replay.py --case hermes-agent --download` from the checkout. This retrospective test uses the 72 paths in 0.16.0 as the requirement list. It checks all 72 subjects in 0.15.0 and 0.15.1, then checks that the list of missing manifests is empty in 0.16.0. The separate `vercel` extra removal remains visible in all three comparisons against 0.14.0.
+
+For a live release, choose paths from your supported plugin list. A single requirement looks like this.
+
+```sh
+wheelwitness hermes_agent-0.14.0-py3-none-any.whl hermes_agent-0.15.0-py3-none-any.whl \
+  --require-path plugins/browser/browserbase/plugin.yaml
+```

@@ -1,6 +1,7 @@
 include CHANGELOG.md
+include CONTRIBUTING.md
+include SECURITY.md
+include action.yml
+include docs/matrix.md
 include ci/run_action.py
-include demo/make_wheels.py
-include demo/make_matrix.py
-include demo/replay.py
-include demo/wheels.lock.json
+recursive-include demo *.py *.md *.yml *.json

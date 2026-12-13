@@ -1,17 +1,23 @@
 # Changelog
 
-## 0.1.4 (unreleased)
+## 0.1.4 (2026-12-13)
 
+- Compare complete wheel directories with `--matrix`. Check exact tag losses across split and merged wheels, and require explicit platform builds with `--require-tag`.
+- Scope content waivers to matched tags. Check required paths on every candidate, including new variants.
+- Add `matrix`, `required-tags` and `as-of` to the GitHub Action. Keep large summaries within GitHub's limit and preserve real exit codes in report-only mode.
+- Verify 33 public wheels from 17 releases across five projects with [online and offline replays](https://github.com/miriyaladhanwinn/wheelwitness/blob/main/demo/README.md).
+- Test the installed checker against a wheel rebuilt from v0.1.3, run tests from the source archive, and extend CI through Python 3.15.
+- Preserve policy exit codes when a redirected console cannot display Unicode report text.
+- Require exact installed files with `--require-path` or the Action's `required-paths`, including paths absent from both releases ([#2](https://github.com/miriyaladhanwinn/wheelwitness/pull/2)).
 - Add text-only `--quiet` for CI and `--output` for saving full reports without overwriting existing files.
 - Cover version decreases as warnings; document how to resolve incompatible wheel pairs.
 - Keep the installed CLI version aligned with distribution metadata.
-- Based on ideas and examples from [md1qamar](https://github.com/md1qamar) ([#7–#10](https://github.com/miriyaladhanwinn/wheelwitness/pulls?q=is%3Apr+author%3Amd1qamar)) and [Abdulrehman1978](https://github.com/Abdulrehman1978) ([#11](https://github.com/miriyaladhanwinn/wheelwitness/pull/11)).
+
+Thanks to [md1qamar](https://github.com/miriyaladhanwinn/wheelwitness/pulls?q=is%3Apr+author%3Amd1qamar) for proposals covering troubleshooting, version warnings and CLI reporting, [Abdulrehman1978](https://github.com/miriyaladhanwinn/wheelwitness/pull/11) for the file-output proposal and [diversfn](https://github.com/miriyaladhanwinn/wheelwitness/pull/12) for proposing a version-decrease regression test. The maintainer implementation landed in [#13](https://github.com/miriyaladhanwinn/wheelwitness/pull/13).
 
 ## 0.1.3
 
-- Add opt-in required candidate file checks to the CLI and GitHub Action, including files missing from both releases.
-
-- Add native report-only mode to the GitHub Action: keep policy findings visible without blocking the workflow, but still fail on invalid inputs. Enforcement remains the default.
+- Add native report-only mode to the GitHub Action. Keep policy findings visible without blocking the workflow and still fail on invalid inputs. Enforcement remains the default.
 
 ## 0.1.2
 

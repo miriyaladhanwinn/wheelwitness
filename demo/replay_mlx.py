@@ -1,7 +1,7 @@
 """Replay MLX issue #3916 against original, checksum-verified wheel files."""
 import hashlib
-from pathlib import Path
 import sys
+from pathlib import Path
 
 from wheelwitness.compare import compare
 from wheelwitness.reader import read_wheel

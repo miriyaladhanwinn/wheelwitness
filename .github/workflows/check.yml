@@ -1,6 +1,11 @@
 name: Test wheel contracts
 on:
   workflow_dispatch:
+    inputs:
+      attest:
+        description: Sign the verified wheel, source archive and checksums from main for a GitHub release
+        type: boolean
+        default: false
   push:
   pull_request:
 permissions:
@@ -11,21 +16,106 @@ jobs:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, windows-latest, macos-latest]
-        python: ["3.10", "3.12", "3.14"]
+        python: ["3.10", "3.12", "3.14", "3.15"]
+        include:
+          - os: ubuntu-latest
+            python: "3.11"
+          - os: ubuntu-latest
+            python: "3.13"
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: ${{ matrix.python }}
+      - name: Exercise the minimum packaging version
+        if: matrix.os == 'ubuntu-latest' && matrix.python == '3.10'
+        run: python -m pip install packaging==24.0
       - run: python -m pip install .
       - run: python -m unittest discover -s tests -v
       - run: wheelwitness --version
+  package:
+    name: Compare our own wheel to v0.1.3
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          repository: miriyaladhanwinn/wheelwitness
+          ref: 91f31285ef0955a54ceaadbca1a94fe465385b2f # v0.1.3
+          path: .previous
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.14"
+      - name: Build the tagged baseline and the candidate from its source archive
+        run: |
+          python -m pip install build twine
+          python -m build .previous --wheel --outdir "$RUNNER_TEMP/previous"
+          python -m build --outdir "$RUNNER_TEMP/candidate"
+          python -m twine check --strict "$RUNNER_TEMP"/candidate/*
+          python -m pip install "$RUNNER_TEMP"/candidate/*.whl
+      - name: Run the installed checker on its own release artifacts
+        working-directory: ${{ runner.temp }}
+        run: |
+          wheelwitness --matrix previous candidate --require-tag py3-none-any \
+            --require-path wheelwitness/cli.py --require-path wheelwitness/matrix.py \
+            --format markdown >> "$GITHUB_STEP_SUMMARY"
+      - name: Run the tests shipped in the source distribution
+        working-directory: ${{ runner.temp }}
+        run: |
+          tar -xzf candidate/*.tar.gz
+          cd wheelwitness-*/
+          python -m unittest discover -s tests -v
+      - name: Generate a checksum manifest
+        working-directory: ${{ runner.temp }}/candidate
+        run: |
+          sha256sum -- *.whl *.tar.gz > SHA256SUMS
+          sha256sum --check SHA256SUMS
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: tested-distributions
+          path: ${{ runner.temp }}/candidate/
+          if-no-files-found: error
+          retention-days: 7
+  attest:
+    if: github.event_name == 'workflow_dispatch' && inputs.attest && github.ref == 'refs/heads/main' && github.repository == 'miriyaladhanwinn/wheelwitness'
+    needs: [test, composite, package]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: tested-distributions
+          path: dist
+      - name: Verify the transferred files
+        working-directory: dist
+        run: sha256sum --check SHA256SUMS
+      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: |
+            dist/*.whl
+            dist/*.tar.gz
+            dist/SHA256SUMS
+          create-storage-record: false
   composite:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
       - run: python -m pip install .
@@ -90,3 +180,32 @@ jobs:
         run: |
           test "$REQUIRED_EXIT" = 1
           test "$REQUIRED_RESULT" = success
+
+      - name: Stage a matrix with an omitted platform build
+        run: python demo/make_matrix.py .test-matrix
+      - id: matrix-trial
+        uses: ./
+        with:
+          baseline: .test-matrix/previous
+          candidate: .test-matrix/candidate
+          matrix: "true"
+          report-only: "true"
+          required-tags: |
+            cp312-cp312-win_amd64
+            cp312-cp312-manylinux_2_28_aarch64
+      - id: matrix-repaired
+        uses: ./
+        with:
+          baseline: .test-matrix/previous
+          candidate: .test-matrix/repaired
+          matrix: "true"
+          required-tags: |
+            cp312-cp312-win_amd64
+            cp312-cp312-manylinux_2_28_aarch64
+      - name: Check missing and restored builds
+        env:
+          TRIAL: ${{ steps.matrix-trial.outputs.exit-code }}
+          REPAIRED: ${{ steps.matrix-repaired.outputs.exit-code }}
+        run: |
+          test "$TRIAL" = 1
+          test "$REPAIRED" = 0

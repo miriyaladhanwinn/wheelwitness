@@ -1,18 +1,30 @@
 name: WheelWitness release check
-description: Compare two built Python wheels without installing or executing either artifact.
+description: Compare two Python wheels or release directories without installing or executing their contents.
 inputs:
   baseline:
-    description: Path to the previous wheel; keep its original filename.
+    description: Path to the previous wheel or the previous release directory in matrix mode.
     required: true
   candidate:
-    description: Path to the candidate wheel; keep its original filename.
+    description: Path to the candidate wheel or the candidate release directory in matrix mode.
     required: true
+  matrix:
+    description: Compare flat directories of wheels by exact compatibility tag.
+    required: false
+    default: "false"
+  required-tags:
+    description: Exact interpreter-abi-platform tags to require in the candidate matrix, one per line.
+    required: false
+    default: ""
   python-targets:
     description: Space-separated supported Python versions; leave empty for the default matrix.
     required: false
     default: ""
   waivers:
     description: Optional path to an exact-match JSON waiver file.
+    required: false
+    default: ""
+  as-of:
+    description: Optional YYYY-MM-DD date for replaying waiver expiry; defaults to the current UTC date.
     required: false
     default: ""
   required-paths:
@@ -34,7 +46,7 @@ outputs:
 runs:
   using: composite
   steps:
-    - uses: actions/setup-python@v5
+    - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
       with:
         python-version: "3.12"
     - name: Install WheelWitness itself
@@ -46,8 +58,11 @@ runs:
       env:
         WW_BASELINE: ${{ inputs.baseline }}
         WW_CANDIDATE: ${{ inputs.candidate }}
+        WW_MATRIX: ${{ inputs.matrix }}
+        WW_REQUIRED_TAGS: ${{ inputs.required-tags }}
         WW_PYTHON_TARGETS: ${{ inputs.python-targets }}
         WW_REQUIRED_PATHS: ${{ inputs.required-paths }}
+        WW_AS_OF: ${{ inputs.as-of }}
         WW_WAIVERS: ${{ inputs.waivers }}
         WW_REPORT_ONLY: ${{ inputs.report-only }}
         WW_STRICT: ${{ inputs.strict }}

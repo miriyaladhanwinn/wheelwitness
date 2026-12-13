@@ -6,3 +6,7 @@ dist/
 .venv/
 demo-out/
 .test-wheels/
+.test-matrix/
+matrix-demo/
+.coverage
+.ruff_cache/

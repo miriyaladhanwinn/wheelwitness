@@ -15,7 +15,7 @@ from .reader import Wheel, WheelError, _safe_path
 
 DEFAULT_PYTHON = tuple(f"3.{i}.0" for i in range(8, 16))
 RULES = frozenset({
-    "wheel-tag-removed", "python-target-dropped", "python-spec-changed",
+    "wheel-tag-removed", "required-tag-missing", "python-target-dropped", "python-spec-changed",
     "entry-point-removed", "entry-point-changed", "extra-removed",
     "typing-marker-removed", "typing-stub-removed", "installed-path-removed", "requirement-added",
     "required-path-missing", "generated-assets-rehashed", "requirement-removed", "version-not-increased", "waiver-unused", "waiver-expired",
@@ -66,18 +66,9 @@ def _asset_rotations(before: frozenset[str], after: frozenset[str]) -> tuple[set
     return replacements, counts
 
 
-def compare(before: Wheel, after: Wheel, targets: tuple[str, ...] = DEFAULT_PYTHON, *,
-            group_assets: bool = True, required_paths: tuple[str, ...] = ()) -> list[Finding]:
-    if before.name != after.name:
-        raise WheelError("cannot compare different distribution names")
-    if not before.tags & after.tags:
-        raise WheelError("wheel compatibility tags do not overlap; compare like-for-like build variants")
-    findings: list[Finding] = []
-
-    def add(severity, rule, subject, detail):
-        findings.append(Finding(severity, rule, subject, detail))
-
-    missing = set()
+def required_file_findings(after: Wheel, required_paths: tuple[str, ...]) -> list[Finding]:
+    """Check candidate files even when there is no previous build of this variant."""
+    findings = []
     for path in sorted(set(required_paths)):
         try:
             if path.endswith("/") or not path.strip():
@@ -86,13 +77,40 @@ def compare(before: Wheel, after: Wheel, targets: tuple[str, ...] = DEFAULT_PYTH
         except WheelError:
             raise WheelError(f"required path must be an exact relative installed file path: {path!r}") from None
         if path not in after.installed_paths:
-            missing.add(path)
-            add("fail", "required-path-missing", path, "required installed file is absent from the candidate wheel")
+            findings.append(Finding("fail", "required-path-missing", path,
+                                    "required installed file is absent from the candidate wheel"))
+    return findings
 
-    if Version(after.version) <= Version(before.version):
-        add("warn", "version-not-increased", after.name, f"{before.version} → {after.version}")
-    for tag in before.tags - after.tags:
-        add("fail", "wheel-tag-removed", tag, "candidate wheel no longer advertises this compatibility tag")
+
+def version_findings(name: str, before: str, after: str) -> list[Finding]:
+    if Version(after) <= Version(before):
+        return [Finding("warn", "version-not-increased", name, f"{before} → {after}")]
+    return []
+
+
+def compare(before: Wheel, after: Wheel, targets: tuple[str, ...] = DEFAULT_PYTHON, *,
+            group_assets: bool = True, required_paths: tuple[str, ...] = ()) -> list[Finding]:
+    if before.name != after.name:
+        raise WheelError("cannot compare different distribution names")
+    if not before.tags & after.tags:
+        raise WheelError("wheel compatibility tags do not overlap; compare like-for-like build variants")
+    findings = version_findings(after.name, before.version, after.version)
+    findings.extend(Finding("fail", "wheel-tag-removed", tag,
+                            "candidate wheel no longer advertises this compatibility tag")
+                    for tag in before.tags - after.tags)
+    findings.extend(required_file_findings(after, required_paths))
+    findings.extend(compare_contents(before, after, targets, group_assets, set(required_paths)))
+    return sorted(findings, key=lambda f: (f.severity != "fail", f.rule, f.subject))
+
+
+def compare_contents(before: Wheel, after: Wheel, targets: tuple[str, ...],
+                     group_assets: bool, required_paths: set[str]) -> list[Finding]:
+    """Compare a matched pair. Release-level and candidate-only checks run separately."""
+    findings: list[Finding] = []
+
+    def add(severity, rule, subject, detail):
+        findings.append(Finding(severity, rule, subject, detail))
+
     if before.python != after.python:
         previous, candidate = SpecifierSet(before.python), SpecifierSet(after.python)
         for target in sorted({Version(t) for t in targets}):
@@ -120,13 +138,13 @@ def compare(before: Wheel, after: Wheel, targets: tuple[str, ...] = DEFAULT_PYTH
     for path in before.installed_paths - after.installed_paths - before.typing_markers - rotated:
         if path.endswith(".pyi"):
             add("fail", "typing-stub-removed", path, "installed type stub is absent; type checkers may lose this interface")
-        elif path not in missing:
+        elif path not in required_paths:
             add("warn", "installed-path-removed", path, "installed file is absent; may be an intended refactor")
     for req in {_requirement_subject(r) for r in after.requirements - before.requirements}:
         add("warn", "requirement-added", req, "review new requirement or changed requirement expression")
     for req in {_requirement_subject(r) for r in before.requirements - after.requirements}:
         add("warn", "requirement-removed", req, "review removed requirement or changed requirement expression")
-    return sorted(findings, key=lambda f: (f.severity != "fail", f.rule, f.subject))
+    return findings
 
 
 @dataclass(frozen=True)

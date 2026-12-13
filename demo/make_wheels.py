@@ -1,5 +1,6 @@
 """Build tiny demonstrator archives that WheelWitness can inspect offline."""
 from __future__ import annotations
+
 from pathlib import Path
 from zipfile import ZIP_DEFLATED, ZipFile
 

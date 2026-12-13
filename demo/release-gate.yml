@@ -1,6 +1,5 @@
-# Example for a project whose workflow has already prepared old.whl/new.whl with
-# their original filenames, stored in BASELINE_WHEEL and CANDIDATE_WHEEL.
-# Use separate invocations for each published platform/build variant.
+# For a project with WheelWitness installed and both wheels already staged.
+# For multiple variants, use --matrix with two flat release directories.
 - name: Compare release artifacts
   shell: bash
   env:

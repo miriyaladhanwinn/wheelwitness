@@ -1,0 +1,41 @@
+name: Replay public wheel releases
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - ".github/workflows/replay.yml"
+      - "demo/replay.py"
+      - "demo/wheels.lock.json"
+      - "pyproject.toml"
+      - "src/**"
+permissions:
+  contents: read
+
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.14"
+      - run: python -m pip install .
+      - name: Verify public artifacts, then repeat offline
+        shell: bash
+        run: |
+          python demo/replay.py --download-to "$RUNNER_TEMP/wheels" | tee online.txt
+          python demo/replay.py --wheel-dir "$RUNNER_TEMP/wheels" > offline.txt
+          diff -u online.txt offline.txt
+          {
+            echo '## WheelWitness public release replays'
+            echo 'Each file matched the pinned SHA-256 and size. Offline results matched the first run.'
+            echo
+            echo 'These are historical reproductions by WheelWitness. No upstream project participation is implied.'
+            echo
+            echo '```text'
+            cat online.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"

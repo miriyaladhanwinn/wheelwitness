@@ -1,3 +1,6 @@
 include CHANGELOG.md
 include ci/run_action.py
 include demo/make_wheels.py
+include demo/make_matrix.py
+include demo/replay.py
+include demo/wheels.lock.json

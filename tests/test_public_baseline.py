@@ -90,6 +90,7 @@ class PublicBaselineTest(TestCase):
             {"WW_PYPI_BASELINE": "demo>=1.0"}, {"WW_PYPI_BASELINE": "demo===1.0"},
             {"WW_PYPI_BASELINE": "demo==1.*"}, {"WW_PYPI_BASELINE": "https://example.org==1.0"},
             {"WW_PYPI_TAG": "py2.py3-none-any"}, {"WW_CANDIDATE": str(self.candidate)},
+            {"WW_CONFIG": str(self.root / "missing.toml")},
             {"WW_CANDIDATE": str(self.root)}, {"WW_MATRIX": "y"},
         ):
             with self.subTest(values=values):
@@ -113,6 +114,15 @@ class PublicBaselineTest(TestCase):
             0, WW_PYPI_BASELINE="", WW_BASELINE=str(self.root / "before"), WW_MATRIX="true",
         ))
         self.fetch.assert_not_called()
+
+    def test_public_mode_uses_the_local_policy_without_sending_it(self):
+        file = self.root / "pyproject.toml"
+        file.write_text('[tool.wheelwitness]\nrequired-paths = ["demo/private.txt"]', encoding="utf-8")
+        self.serve()
+        self.assertIn("demo/private.txt", self.invoke(0, code=1, WW_CONFIG=str(file)))
+        self.assertEqual([call.args[0] for call in self.fetch.call_args_list], [
+            "https://pypi.org/pypi/demo/1.0/json", self.item()["url"],
+        ])
 
     def test_temporary_files_removed_after_comparison(self):
         self.serve()

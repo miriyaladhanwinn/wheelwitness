@@ -66,16 +66,21 @@ def _asset_rotations(before: frozenset[str], after: frozenset[str]) -> tuple[set
     return replacements, counts
 
 
+def validate_required_path(path: str) -> None:
+    """Use the same installed path syntax for CLI and project requirements."""
+    try:
+        if path.endswith("/") or not path.strip():
+            raise WheelError("not a file")
+        _safe_path(path)
+    except WheelError:
+        raise WheelError(f"required path must be an exact relative installed file path: {path!r}") from None
+
+
 def required_file_findings(after: Wheel, required_paths: tuple[str, ...]) -> list[Finding]:
     """Check candidate files even when there is no previous build of this variant."""
     findings = []
     for path in sorted(set(required_paths)):
-        try:
-            if path.endswith("/") or not path.strip():
-                raise WheelError("not a file")
-            _safe_path(path)
-        except WheelError:
-            raise WheelError(f"required path must be an exact relative installed file path: {path!r}") from None
+        validate_required_path(path)
         if path not in after.installed_paths:
             findings.append(Finding("fail", "required-path-missing", path,
                                     "required installed file is absent from the candidate wheel"))

@@ -1,6 +1,11 @@
 # Changelog
 
-## Unreleased
+## 0.1.5 (2026-12-14)
+
+- Keep required files, platform tags, Python targets and strict mode in a shared `[tool.wheelwitness]` table. Pass `--config pyproject.toml` locally or `config: pyproject.toml` to the Action. A file is read only when explicitly selected. Additional CLI or Action requirements combine with the file.
+- Show the effective required paths and strict setting in configured reports. An invalid configuration stops the check with exit 2, including report-only jobs.
+- Verify WheelWitness's own release with the checked-in policy and the hash-pinned 0.1.4 wheel. Python 3.10 installs the Tomli backport. Python 3.11 and newer use the standard library.
+- Install from [PyPI](https://pypi.org/project/wheelwitness/) and [check a typing marker](https://miriyaladhanwinn.github.io/wheelwitness/py-typed.html) without a source checkout.
 
 - Compare a directory of new wheels to an exact public release using the [GitHub Action](https://github.com/miriyaladhanwinn/wheelwitness#github-actions). The optional `pypi-tag` filter limits the baseline download. Local comparisons still work without a public release.
 - Require a file or platform in the public browser trial. [Check for a missing template](https://miriyaladhanwinn.github.io/wheelwitness/pypi.html#project=threewtoolkit&before=3.3.0&after=3.4.0&path=ThreeWToolkit%2Freports%2Fhtml%2Freport_template.html), share the inputs and copy a pinned report-only step for the next build.
@@ -8,7 +13,7 @@
 - [Preview the files for PyPI](https://github.com/miriyaladhanwinn/wheelwitness/blob/main/docs/maintenance.md#preview-files-for-pypi). Manual runs with an exact version now reuse the signed GitHub release when present and stop if verification fails.
 - [Preview two public PyPI releases](https://miriyaladhanwinn.github.io/wheelwitness/pypi.html) by filename tags. Check contents after confirming the download, save the manifest and share a link to the versions. The separate local file page stays offline with respect to PyPI.
 - Inspect matched wheel counts and added, removed and required tags in the browser. [Compare two five-wheel builds](https://miriyaladhanwinn.github.io/wheelwitness/wheel-tags.html) that target different CPython 3.14 ABIs.
-- Try four public release examples and compare local wheels in a [browser](https://miriyaladhanwinn.github.io/wheelwitness/). Export JSON or a report-only GitHub Actions step. The browser runs the published v0.1.4 checker.
+- Try four public release examples and compare local wheels in a [browser](https://miriyaladhanwinn.github.io/wheelwitness/). Export JSON or a report-only GitHub Actions step. The browser identifies the release it runs in its version label.
 - Compare two versions of a public PyPI project from a fork or checkout with the [optional trial helper](https://github.com/miriyaladhanwinn/wheelwitness/blob/main/demo/pypi-trial.md). Save the verified input manifest and rerun the comparison offline.
 
 ## 0.1.4 (2026-12-13)

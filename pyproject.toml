@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "wheelwitness"
-version = "0.1.4"
+version = "0.1.5"
 description = "Read-only compatibility gates for Python wheel release artifacts"
 readme = "README.md"
 requires-python = ">=3.10"
@@ -24,7 +24,10 @@ classifiers = [
   "Programming Language :: Python :: 3.15",
   "Topic :: Software Development :: Build Tools",
 ]
-dependencies = ["packaging>=24,<27"]
+dependencies = [
+  "packaging>=24,<27",
+  "tomli>=2,<3; python_version < '3.11'",
+]
 
 [project.scripts]
 wheelwitness = "wheelwitness.cli:main"
@@ -32,9 +35,18 @@ wheelwitness = "wheelwitness.cli:main"
 [project.urls]
 Homepage = "https://miriyaladhanwinn.github.io/wheelwitness/"
 Documentation = "https://github.com/miriyaladhanwinn/wheelwitness#quick-start"
+Configuration = "https://github.com/miriyaladhanwinn/wheelwitness/blob/main/docs/configuration.md"
 Repository = "https://github.com/miriyaladhanwinn/wheelwitness"
 Issues = "https://github.com/miriyaladhanwinn/wheelwitness/issues"
 Changelog = "https://github.com/miriyaladhanwinn/wheelwitness/blob/main/CHANGELOG.md"
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.wheelwitness]
+required-tags = ["py3-none-any"]
+required-paths = [
+  "wheelwitness/cli.py",
+  "wheelwitness/config.py",
+  "wheelwitness/matrix.py",
+]

@@ -9,6 +9,7 @@ from tempfile import TemporaryDirectory
 
 from wheelwitness.cli import _markdown
 from wheelwitness.cli import main as wheelwitness
+from wheelwitness.config import load_policy
 
 
 @contextmanager
@@ -107,11 +108,14 @@ def main() -> int:
         if strict == "true":
             args.append("--strict")
         try:
+            # Validate the local policy before an optional public download.
+            config = environ.get("WW_CONFIG")
+            policy = load_policy(Path(config)) if config else None
             with (
                 _baseline(before, public, selected_tag, after) as (path, note),
                 redirect_stdout(output), redirect_stderr(errors),
             ):
-                rc = wheelwitness([*args, "--", path, after])
+                rc = wheelwitness([*args, "--", path, after], policy=policy)
         except (OSError, ValueError, KeyError, TypeError) as error:
             rc = 2
             errors.write("Cannot prepare release inputs. " + _markdown(str(error))[:600])

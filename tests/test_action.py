@@ -23,10 +23,10 @@ class ActionBridgeTest(unittest.TestCase):
         self.summary = self.root / "step summary.md"
 
     def invoke(self, candidate, expected, strict="false", *, report_only="false", comparison_code=None,
-               required_paths="", waivers="", as_of="", matrix="false", required_tags=""):
+               required_paths="", waivers="", as_of="", matrix="false", required_tags="", config=""):
         env = {
             **os.environ,
-            "WW_PYPI_BASELINE": "", "WW_PYPI_TAG": "",
+            "WW_PYPI_BASELINE": "", "WW_PYPI_TAG": "", "WW_CONFIG": str(config),
             "WW_BASELINE": str(self.before), "WW_CANDIDATE": str(candidate),
             "WW_PYTHON_TARGETS": "3.10 3.11", "WW_STRICT": strict, "WW_WAIVERS": str(waivers), "WW_AS_OF": as_of,
             "WW_REPORT_ONLY": report_only, "WW_REQUIRED_PATHS": required_paths,
@@ -41,6 +41,20 @@ class ActionBridgeTest(unittest.TestCase):
 
     def test_healthy_wheel_passes_and_writes_summary(self):
         self.assertIn("Gate: PASS", self.invoke(make_wheel(self.root, "1.1"), 0))
+
+    def test_project_policy_and_explicit_paths_are_both_checked(self):
+        config = self.root / "project settings.toml"
+        config.write_text('[tool.wheelwitness]\nrequired-paths = ["demo/py.typed"]', encoding="utf-8")
+        candidate = make_wheel(self.root, "1.1")
+        summary = self.invoke(candidate, 0, config=config, required_paths="demo/other", report_only="true",
+                              comparison_code=1)
+        self.assertIn("demo/py.typed", summary)
+        self.assertIn("demo/other", summary)
+        self.assertIn("would block", summary)
+
+    def test_absent_project_policy_fails_in_report_only_mode(self):
+        candidate = make_wheel(self.root, "1.1")
+        self.assertIn("invalid input", self.invoke(candidate, 2, config=self.root / "absent", report_only="true"))
 
     def test_summary_preserves_rows_and_gate_within_byte_limit(self):
         row = "| 警告 |" + "λ" * 400 + " |\n"

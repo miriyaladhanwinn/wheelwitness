@@ -62,9 +62,9 @@ jobs:
           python -m build --outdir "$RUNNER_TEMP/candidate"
           python -m twine check --strict "$RUNNER_TEMP"/candidate/*
           python -m pip install "$RUNNER_TEMP"/candidate/*.whl
-      - name: Verify internal documentation links
+      - name: Verify internal links and release file selection
         run: |
-          python -m unittest discover -s ci -p test_links.py
+          python -m unittest discover -s ci
           python ci/check_links.py
       - name: Run the installed checker on its own release artifacts
         working-directory: ${{ runner.temp }}

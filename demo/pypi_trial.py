@@ -6,6 +6,7 @@ import argparse
 import hashlib
 import json
 import sys
+from http.client import HTTPException
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from urllib.error import HTTPError
@@ -38,6 +39,8 @@ def fetch(url: str, limit: int) -> bytes:
             data = response.read(limit + 1)
     except HTTPError as error:
         raise ValueError(f"PyPI returned HTTP {error.code}. Check the exact public project and versions.") from error
+    except HTTPException as error:
+        raise ValueError("PyPI returned an incomplete or invalid HTTP response.") from error
     if len(data) > limit:
         raise ValueError("PyPI response exceeded its size limit")
     return data
@@ -48,6 +51,22 @@ def release(project: str, version: Version, tag: str) -> dict:
     return parse_release(document, project, version, tag)
 
 
+def check_limits(files: list[dict]) -> None:
+    if len(files) > MAX_FILES or sum(item["size"] for item in files) > MAX_DOWNLOAD:
+        raise ValueError("Trial exceeds 128 wheels or 256 MiB combined. Narrow the tag selection or stage files manually.")
+
+
+def download_verified(files: list[dict], folder: Path) -> None:
+    """Write into a new temporary directory owned by the caller."""
+    check_limits(files)
+    folder.mkdir()
+    for item in files:
+        data = fetch(item["url"], item["size"])
+        if len(data) != item["size"] or hashlib.sha256(data).hexdigest() != item["sha256"]:
+            raise ValueError(f"Size or SHA-256 mismatch for {item['filename']}")
+        (folder / item["filename"]).write_bytes(data)
+
+
 def stage(project: str, before: str, after: str, output: Path, tag: str = "") -> dict:
     if output.exists() or output.is_symlink():
         raise ValueError("Choose a new output directory")
@@ -55,19 +74,12 @@ def stage(project: str, before: str, after: str, output: Path, tag: str = "") ->
     manifest = {"project": project, "tag": tag or None, "previous": release(project, old, tag),
                 "candidate": release(project, new, tag)}
     files = [item for side in ("previous", "candidate") for item in manifest[side]["files"]]
-    if len(files) > MAX_FILES or sum(item["size"] for item in files) > MAX_DOWNLOAD:
-        raise ValueError("Trial exceeds 128 wheels or 256 MiB combined. Narrow it with --tag or stage files manually.")
+    check_limits(files)
     # No partial releases at the requested destination if a download fails.
     with TemporaryDirectory(dir=output.parent) as temporary:
         root = Path(temporary)
         for side in ("previous", "candidate"):
-            folder = root / side
-            folder.mkdir()
-            for item in manifest[side]["files"]:
-                data = fetch(item["url"], item["size"])
-                if len(data) != item["size"] or hashlib.sha256(data).hexdigest() != item["sha256"]:
-                    raise ValueError(f"Size or SHA-256 mismatch for {item['filename']}")
-                (folder / item["filename"]).write_bytes(data)
+            download_verified(manifest[side]["files"], root / side)
         (root / "manifest.json").write_text(
             json.dumps(manifest, indent=2, sort_keys=True) + "\n", encoding="utf-8", newline="\n"
         )

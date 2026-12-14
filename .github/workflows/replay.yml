@@ -5,6 +5,10 @@ on:
     branches: [main]
     paths:
       - ".github/workflows/replay.yml"
+      - "action.yml"
+      - "ci/run_action.py"
+      - "demo/pypi_manifest.py"
+      - "demo/pypi_trial.py"
       - "demo/replay.py"
       - "demo/wheels.lock.json"
       - "web/build.py"
@@ -15,6 +19,10 @@ on:
   pull_request:
     paths:
       - ".github/workflows/replay.yml"
+      - "action.yml"
+      - "ci/run_action.py"
+      - "demo/pypi_manifest.py"
+      - "demo/pypi_trial.py"
       - "demo/replay.py"
       - "demo/wheels.lock.json"
       - "web/build.py"
@@ -54,3 +62,35 @@ jobs:
             cat online.txt
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
+      - name: Check for missing stubs against a single public build
+        id: missing
+        uses: ./
+        with:
+          pypi-baseline: "mlx==0.31.2"
+          pypi-tag: "cp312-cp312-macosx_15_0_arm64"
+          candidate: ${{ runner.temp }}/wheels/mlx/0.32.0
+          report-only: "true"
+      - name: Recheck the restored stubs
+        id: fixed
+        uses: ./
+        with:
+          pypi-baseline: "mlx==0.31.2"
+          pypi-tag: "cp312-cp312-macosx_15_0_arm64"
+          candidate: ${{ runner.temp }}/wheels/mlx/0.32.1
+      - name: Require a template missing in both releases
+        id: template
+        uses: ./
+        with:
+          pypi-baseline: "threewtoolkit==3.3.0"
+          candidate: ${{ runner.temp }}/wheels/threewtoolkit/3.4.0
+          required-paths: ThreeWToolkit/reports/html/report_template.html
+          report-only: "true"
+      - name: Verify the Action's public baseline results
+        env:
+          MISSING: ${{ steps.missing.outputs.exit-code }}
+          FIXED: ${{ steps.fixed.outputs.exit-code }}
+          TEMPLATE: ${{ steps.template.outputs.exit-code }}
+        run: |
+          test "$MISSING" = 1
+          test "$FIXED" = 0
+          test "$TEMPLATE" = 1

@@ -1,9 +1,21 @@
 name: WheelWitness release check
-description: Compare two Python wheels or release directories without installing or executing their contents.
+description: Check Python wheel builds against a local or pinned PyPI release for missing platforms, commands, types and files.
+branding:
+  icon: check-circle
+  color: blue
 inputs:
   baseline:
-    description: Path to the previous wheel or the previous release directory in matrix mode.
-    required: true
+    description: Previous local wheel or directory. Choose either baseline or pypi-baseline.
+    required: false
+    default: ""
+  pypi-baseline:
+    description: Public project and exact version, for example packaging==25.0. Enables matrix mode and contacts PyPI.
+    required: false
+    default: ""
+  pypi-tag:
+    description: Optional exact tag to limit the public baseline download. All wheels in the candidate directory are checked.
+    required: false
+    default: ""
   candidate:
     description: Path to the candidate wheel or the candidate release directory in matrix mode.
     required: true
@@ -53,10 +65,12 @@ runs:
       shell: bash
       run: python -m pip install --disable-pip-version-check "$GITHUB_ACTION_PATH"
     - id: compare
-      name: Compare the two wheels
+      name: Compare wheel releases
       shell: bash
       env:
         WW_BASELINE: ${{ inputs.baseline }}
+        WW_PYPI_BASELINE: ${{ inputs.pypi-baseline }}
+        WW_PYPI_TAG: ${{ inputs.pypi-tag }}
         WW_CANDIDATE: ${{ inputs.candidate }}
         WW_MATRIX: ${{ inputs.matrix }}
         WW_REQUIRED_TAGS: ${{ inputs.required-tags }}

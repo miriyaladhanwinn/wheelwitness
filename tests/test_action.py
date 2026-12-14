@@ -26,6 +26,7 @@ class ActionBridgeTest(unittest.TestCase):
                required_paths="", waivers="", as_of="", matrix="false", required_tags=""):
         env = {
             **os.environ,
+            "WW_PYPI_BASELINE": "", "WW_PYPI_TAG": "",
             "WW_BASELINE": str(self.before), "WW_CANDIDATE": str(candidate),
             "WW_PYTHON_TARGETS": "3.10 3.11", "WW_STRICT": strict, "WW_WAIVERS": str(waivers), "WW_AS_OF": as_of,
             "WW_REPORT_ONLY": report_only, "WW_REQUIRED_PATHS": required_paths,

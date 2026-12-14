@@ -1,11 +1,48 @@
 """Run the CLI and publish its report to the GitHub Actions step summary."""
-from contextlib import redirect_stderr, redirect_stdout
+import sys
+from contextlib import contextmanager, redirect_stderr, redirect_stdout
 from datetime import date
 from io import StringIO
 from os import environ
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
+from wheelwitness.cli import _markdown
 from wheelwitness.cli import main as wheelwitness
+
+
+@contextmanager
+def _baseline(local: str, public: str, tag: str, candidate: str):
+    """Only an explicit public spec can trigger a request. Never infer it from a local file."""
+    if not public:
+        yield local, ""
+        return
+    # The composite action runs this file directly from its own checkout.
+    if not __package__:
+        sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+    from demo.pypi_manifest import validate_baseline
+    from demo.pypi_trial import download_verified, release
+
+    name, separator, version = public.partition("==")
+    if not separator or not name or not version or "=" in version or any(c.isspace() for c in public):
+        raise ValueError("Use pypi-baseline with a public project and exact version such as packaging==25.0.")
+    project, old, tag = validate_baseline(name, version, tag)
+    directory = Path(candidate)
+    if not directory.is_dir() or not any(directory.glob("*.whl")):
+        raise ValueError("A PyPI baseline requires a candidate directory containing .whl files at its root.")
+    with TemporaryDirectory(prefix="wheelwitness-") as temporary:
+        source = release(project, old, tag)
+        folder = Path(temporary) / "previous"
+        download_verified(source["files"], folder)
+        scope = f"Selected baseline tag {_markdown(tag)}" if tag else "All non-yanked baseline wheels"
+        note = (
+            f"**PyPI baseline** · [{_markdown(project)} {_markdown(str(old))}]({source['source']}) · "
+            f"{len(source['files'])} verified by size and SHA-256. {scope}. "
+            f"Skipped {source['skipped']['yanked']} yanked and "
+            f"{source['skipped']['other_tags']} outside the tag filter. "
+            "All candidate wheels are checked.\n\n"
+        )
+        yield str(folder), note
 
 
 def _summary(content: str) -> str:
@@ -31,11 +68,17 @@ def main() -> int:
     report_only = environ.get("WW_REPORT_ONLY", "false").lower()
     matrix = environ.get("WW_MATRIX", "false").lower()
     as_of = environ.get("WW_AS_OF", "")
-    before, after = environ.get("WW_BASELINE"), environ.get("WW_CANDIDATE")
+    before, after = environ.get("WW_BASELINE", ""), environ.get("WW_CANDIDATE", "")
+    public = environ.get("WW_PYPI_BASELINE", "")
+    selected_tag = environ.get("WW_PYPI_TAG", "")
+    note = ""
     output, errors = StringIO(), StringIO()
-    if not before or not after:
+    if not after or bool(before) == bool(public):
         rc = 2
-        errors.write("Both wheel paths are required.")
+        errors.write("Choose exactly one of baseline or pypi-baseline, and provide a candidate.")
+    elif selected_tag and not public:
+        rc = 2
+        errors.write("pypi-tag requires pypi-baseline.")
     elif strict not in {"true", "false"} or report_only not in {"true", "false"}:
         rc = 2
         errors.write("strict and report-only must be true or false.")
@@ -47,7 +90,7 @@ def main() -> int:
         errors.write("as-of must be a valid calendar date in YYYY-MM-DD format.")
     else:
         args = ["--format", "markdown"]
-        if matrix == "true":
+        if matrix == "true" or public:
             args.append("--matrix")
         for tag in environ.get("WW_REQUIRED_TAGS", "").splitlines():
             if tag := tag.strip():
@@ -63,9 +106,16 @@ def main() -> int:
             args.append("--waivers=" + waivers)
         if strict == "true":
             args.append("--strict")
-        with redirect_stdout(output), redirect_stderr(errors):
-            rc = wheelwitness([*args, "--", before, after])
-    content = output.getvalue()
+        try:
+            with (
+                _baseline(before, public, selected_tag, after) as (path, note),
+                redirect_stdout(output), redirect_stderr(errors),
+            ):
+                rc = wheelwitness([*args, "--", path, after])
+        except (OSError, ValueError, KeyError, TypeError) as error:
+            rc = 2
+            errors.write("Cannot prepare release inputs. " + _markdown(str(error))[:600])
+    content = note + output.getvalue()
     if rc == 2:
         detail = " ".join(errors.getvalue().splitlines())
         content = "### WheelWitness: invalid input\n\n" + detail

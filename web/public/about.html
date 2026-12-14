@@ -86,13 +86,16 @@
           identity or safety.
         </p>
         <p>
-          Use public package names only. A copied trial link includes the
-          project, both versions and the optional tag in its URL fragment.
+          Use public values only. A copied trial link includes the project, both
+          versions, any tag filter, required file and required tag in its URL
+          fragment. Your browser keeps the requirements out of requests to PyPI.
           Anyone with the link can read those fields. Links do not contain the
           results. The file manifest records what PyPI listed when you ran the
-          preview. Wheel inspection uses the same browser size limits and starts
-          a fresh two-minute timeout. Editing the inputs or leaving the page
-          ends the trial.
+          preview. The generated Action step uses the selected candidate as the
+          public baseline and includes any requirements. Review it before adding
+          it to a workflow. Wheel inspection uses the same browser size limits
+          and starts a fresh two-minute timeout. Editing the inputs or leaving
+          the page ends the trial.
         </p>
         <h2>Source and licenses</h2>
         <p>

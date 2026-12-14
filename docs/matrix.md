@@ -47,10 +47,24 @@ Exact tag coverage is a release policy. A changed manylinux floor, a switch to `
 
 ## Action inputs
 
+Choose one baseline source. The candidate stays on the runner in both modes.
+
+| Input | Baseline | Candidate |
+|---|---|---|
+| `pypi-baseline: "packaging==25.0"` | Exact public release, automatically enables matrix mode | Directory of freshly built wheels |
+| `baseline: previous` and `matrix: "true"` | Directory of previously verified wheels | Directory of freshly built wheels |
+| `baseline: previous/pkg-1.0-py3-none-any.whl` | Local wheel in pair mode | Single wheel path |
+
+The Action installs WheelWitness. Only the first mode requests a public baseline from pypi.org and files.pythonhosted.org. It skips source archives and yanked files. It checks each wheel against its advertised filename, size and SHA-256 before comparing. A missing release, failed download, ambiguous build, empty selection or invalid digest stops the job even in report-only mode. The public baseline limit is 128 wheels and 256 MiB. For an immutable replay, keep verified local wheels and their hashes. Index listings can change.
+
+For a partial public baseline, add `pypi-tag: "cp312-cp312-macosx_15_0_arm64"` or another exact tag advertised by the published wheel. This filter restricts only baseline downloads. Every local candidate still needs to satisfy `required-paths`. Omitting a baseline platform also omits its automatic loss check. Use `required-tags` for any platform you always promise, or leave the filter empty for a full comparison.
+
+This example uses staged directories.
+
 ```yaml
 - name: Inspect the release matrix
   id: wheels
-  uses: miriyaladhanwinn/wheelwitness@f9cfb3724afe13d0629f255e92d3539c745ee7f4
+  uses: miriyaladhanwinn/wheelwitness@8a187024c95e86e4c6d6ec60f5278d72b8ed2583
   with:
     matrix: "true"
     baseline: previous

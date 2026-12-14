@@ -8,11 +8,16 @@ For unpublished or sensitive builds, use the [local CLI](../README.md#quick-star
 
 1. Open the [public trial](https://miriyaladhanwinn.github.io/wheelwitness/pypi.html). Enter a public package and two exact versions, or start with [MLX on macOS ARM64](https://miriyaladhanwinn.github.io/wheelwitness/pypi.html#project=mlx&before=0.31.2&after=0.32.0&tag=cp312-cp312-macosx_15_0_arm64). Opening a link only fills in the form.
 2. Select **Preview tags** to send the project and versions to PyPI. This loads the browser runtime and checks advertised filenames. Review any removed tags and the download size. **Save manifest** records the selected file URLs, byte counts and hashes. **Copy trial link** shares only the inputs. PyPI metadata can change.
-3. Choose **Check wheel contents** to download the selected wheels from files.pythonhosted.org. The browser verifies every file against the manifest and runs the default matrix policy. Download the JSON report or change the versions and repeat. The MLX example should show eight missing stubs. Try **MLX repaired** to check the next version.
+3. Choose **Check wheel contents** to download the selected wheels from files.pythonhosted.org. The browser verifies every file against the manifest and runs the matrix checks, including any requirements you supplied. Download the JSON report or change the versions and repeat. The MLX example should show eight missing stubs. Try **MLX repaired** to check the next version.
+4. Open **Check your next build with GitHub Actions** to copy a report-only step. It uses the selected candidate as the public baseline for your next build and keeps your explicit requirements. Put only that new release's wheels in `dist/` and run the step after your build. Change the pinned version after publishing. A shared tag filter restricts both releases in the browser and only the public download in the Action.
 
 The browser accepts 128 wheels and 128 MiB combined for file inspection. A large release can still be useful for a tag preview. Try a shared tag to compare fewer files. The [saved Autobahn report](https://miriyaladhanwinn.github.io/wheelwitness/#autobahn-abi) focuses on Linux ARM64. The unfiltered PyPI trial includes other platforms as well.
 
-For a required tag or file, use a fork or the CLI below. See the [privacy and limits](https://miriyaladhanwinn.github.io/wheelwitness/about.html) before sharing results.
+### Check a file absent in both versions
+
+Open the [missing template example](https://miriyaladhanwinn.github.io/wheelwitness/pypi.html#project=threewtoolkit&before=3.3.0&after=3.4.0&path=ThreeWToolkit%2Freports%2Fhtml%2Freport_template.html). The **Require a file or platform** section contains `ThreeWToolkit/reports/html/report_template.html`. Preview the tags and check the contents. The result includes `required-path-missing`. Clear the required file and repeat. The check passes because an ordinary comparison cannot infer that users need a file that neither wheel ships.
+
+Requirements apply during file inspection. To check an expected platform, leave the shared tag filter blank and enter an exact required tag. A shared tag filter can hide other platforms. A copied link contains the project, versions, tag filter and any explicit requirements. See [privacy and limits](https://miriyaladhanwinn.github.io/wheelwitness/about.html) before sharing.
 
 ## Run in a fork
 

@@ -9,7 +9,10 @@
 The CLI reads local wheel metadata without importing, installing, extracting or
 running the wheels it checks. A defect in how WheelWitness parses or reports
 a wheel can be a security problem. The optional replay and PyPI trial helpers
-make network requests for public inputs. The browser downloads its runtime
+make network requests for public inputs. The Action installs the checker.
+Its optional `pypi-baseline` input also requests a public release from PyPI.
+Use local baselines for private distributions. Treat job summaries and
+copied trial links as public. The browser downloads its runtime
 and processes selected files on the device. See the [browser privacy
 notes](https://miriyaladhanwinn.github.io/wheelwitness/about.html).
 

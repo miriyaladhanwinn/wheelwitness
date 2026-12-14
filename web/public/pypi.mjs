@@ -1,8 +1,10 @@
+import { publicActionStep } from "./action.mjs";
+import { fieldsFromLink, names, trialLink } from "./trial-link.mjs";
+
 const byId = (id) => document.getElementById(id);
 const put = (id, text) => {
   byId(id).textContent = text;
 };
-const names = ["project", "before", "after", "tag"];
 const values = () =>
   Object.fromEntries(names.map((name) => [name, byId(name).value.trim()]));
 const arm = "cp312-cp312-macosx_15_0_arm64";
@@ -11,6 +13,13 @@ const examples = {
   autobahn: ["autobahn", "26.6.2", "26.7.1", ""],
   mlx: ["mlx", "0.31.2", "0.32.0", arm],
   restored: ["mlx", "0.31.2", "0.32.1", arm],
+  template: [
+    "threewtoolkit",
+    "3.3.0",
+    "3.4.0",
+    "",
+    "ThreeWToolkit/reports/html/report_template.html",
+  ],
 };
 const presets = document.querySelectorAll("[data-pick]");
 let job, timeout, metadata, report;
@@ -39,31 +48,42 @@ function invalidate() {
   metadata = report = undefined;
   status();
   put("shareStatus", "");
+  put("snippet", "");
+  put("copied", "");
+  byId("ci").open = false;
   byId("overview").hidden = byId("report").hidden = true;
   const fields = values();
   put("tagNote", fields.tag ? " · Active" : "");
+  put("policyNote", fields.path || fields.requireTag ? " · Active" : "");
   for (const button of presets) {
-    const active = examples[button.dataset.pick].every(
-      (v, i) => v === fields[names[i]],
+    const active = names.every(
+      (name, i) => (examples[button.dataset.pick][i] ?? "") === fields[name],
     );
     button.setAttribute("aria-pressed", String(active));
   }
 }
 
 function populate(fields) {
-  for (const [i, name] of names.entries())
-    byId(name).value = fields[i].slice(0, byId(name).maxLength);
+  for (const [i, name] of names.entries()) byId(name).value = fields[i] ?? "";
   byId("filter").open = Boolean(byId("tag").value);
+  byId("policyFields").open = Boolean(
+    byId("path").value || byId("requireTag").value,
+  );
   invalidate();
 }
 
 function fromLink() {
-  const params = new URLSearchParams(location.hash.slice(1));
-  populate(
-    params.has("project")
-      ? names.map((name) => params.get(name) ?? "")
-      : examples.packaging,
-  );
+  try {
+    const fields = fieldsFromLink(location.hash);
+    if (fields?.some((value, i) => value.length > byId(names[i]).maxLength))
+      throw Error(
+        "A trial link field is too long. Enter the public inputs again.",
+      );
+    populate(fields ?? examples.packaging);
+  } catch (error) {
+    populate([]);
+    status(error.message, true);
+  }
 }
 
 function fail(message) {
@@ -88,6 +108,7 @@ function busy(message) {
 
 function summary(data) {
   const { project, previous, candidate, tag } = data.manifest;
+  const { required, tags } = data.policy;
   const size =
     data.bytes < 1048576
       ? Math.ceil(data.bytes / 1024) + " KiB"
@@ -104,7 +125,11 @@ function summary(data) {
       : "All available wheel tags.") +
       " Skipped " +
       skipped +
-      " yanked wheels.",
+      " yanked wheels." +
+      (required.length
+        ? " Required in each candidate wheel: " + required[0] + "."
+        : "") +
+      (tags.length ? " Required candidate tag: " + tags[0] + "." : ""),
   );
   const changes = byId("changes");
   changes.replaceChildren();
@@ -167,11 +192,15 @@ function findings(result) {
     : "All selected wheels were compared.";
   const coverage = result.matrix.pairs.length
     ? "Review the findings and keep your installation tests."
-    : "No wheels shared a tag, so only coverage and release versions were compared.";
+    : "No wheels shared a tag. Only coverage, required files and release versions were checked.";
   put("note", scope + " " + coverage);
   const list = byId("findings");
   list.replaceChildren();
-  for (const finding of findings.slice(0, 30)) {
+  // Keep explicit requirements in view even for a release with many changes.
+  const priority = (f) =>
+    f.rule.startsWith("required-") ? 0 : f.severity === "fail" ? 1 : 2;
+  const visible = [...findings].sort((a, b) => priority(a) - priority(b));
+  for (const finding of visible.slice(0, 30)) {
     const details = document.createElement("details"),
       label = document.createElement("summary"),
       text = document.createElement("p");
@@ -191,6 +220,27 @@ function findings(result) {
         findings.length +
         ".",
     );
+  const { project, candidate, tag } = metadata.manifest;
+  put(
+    "ciScope",
+    "Compare your next build against " +
+      project +
+      " " +
+      candidate.version +
+      " on PyPI." +
+      (tag
+        ? " Only the public baseline is filtered to " +
+          tag +
+          ". All local builds are checked."
+        : ""),
+  );
+  try {
+    put("snippet", publicActionStep(metadata));
+    byId("copyStep").hidden = false;
+  } catch (error) {
+    put("snippet", error.message);
+    byId("copyStep").hidden = true;
+  }
   byId("report").hidden = false;
   byId("verdict").focus();
 }
@@ -250,15 +300,7 @@ byId("query").oninput = invalidate;
 for (const button of presets)
   button.onclick = () => populate(examples[button.dataset.pick]);
 byId("share").onclick = async () => {
-  const { project, previous, candidate, tag } = metadata.manifest;
-  const params = new URLSearchParams({
-    project,
-    before: previous.version,
-    after: candidate.version,
-  });
-  if (tag) params.set("tag", tag);
-  const link = new URL("./pypi.html", location.href);
-  link.hash = params.toString();
+  const link = trialLink(metadata, location.href);
   const source = metadata;
   try {
     await navigator.clipboard.writeText(link.href);
@@ -270,6 +312,17 @@ byId("share").onclick = async () => {
   } catch {
     if (source === metadata)
       put("shareStatus", "Copy this link to the public inputs. " + link.href);
+  }
+};
+
+byId("copyStep").onclick = async () => {
+  const source = metadata;
+  try {
+    await navigator.clipboard.writeText(byId("snippet").textContent);
+    if (source === metadata) put("copied", "Action step copied.");
+  } catch {
+    if (source === metadata)
+      put("copied", "Select the step and copy it manually.");
   }
 };
 

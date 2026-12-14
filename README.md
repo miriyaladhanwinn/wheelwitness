@@ -8,7 +8,7 @@
 
 Start with [eight missing type stubs in MLX](https://miriyaladhanwinn.github.io/wheelwitness/#mlx), then switch to the repaired wheel. The public examples are saved reports. **My wheels** runs the released Python checker on your device and generates a report-only CI step. Your files stay in the browser. [Privacy and limits](https://miriyaladhanwinn.github.io/wheelwitness/about.html)
 
-**Already publish to PyPI?** [Compare two public versions in your browser](https://miriyaladhanwinn.github.io/wheelwitness/pypi.html). Preview the tags before downloading any wheels. Check the contents, save the input manifest and share a link to the same versions. A [fork or local checkout](https://github.com/miriyaladhanwinn/wheelwitness/blob/main/demo/pypi-trial.md) also supports required tags and files.
+**Already publish to PyPI?** [Compare two public versions](https://miriyaladhanwinn.github.io/wheelwitness/pypi.html). Preview tags, require a file or platform and check the wheels. Share the inputs or copy a GitHub Actions step for your next build. You can also [try it in a fork](https://github.com/miriyaladhanwinn/wheelwitness/blob/main/demo/pypi-trial.md#run-in-a-fork).
 
 A build matrix can finish green even when a job disappears. If last week's release included a Linux ARM64 wheel and today's build produces only Windows, checking the Windows pair alone misses the gap.
 
@@ -78,7 +78,9 @@ wheelwitness demo-out/demo-1.0-py3-none-any.whl demo-out/demo-1.1-py3-none-any.w
 
 ## Require files and platforms
 
-When a file or wheel is absent from **both** releases, declare the requirement explicitly. Use one flat directory per release, one distribution and version per directory, and one build per expanded compatibility tag.
+When a file or wheel is absent from **both** releases, declare the requirement explicitly. [Try a missing HTML template](https://miriyaladhanwinn.github.io/wheelwitness/pypi.html#project=threewtoolkit&before=3.3.0&after=3.4.0&path=ThreeWToolkit%2Freports%2Fhtml%2Freport_template.html) and compare again with the required file cleared.
+
+Use one flat directory per release, one distribution and version per directory, and one build per expanded compatibility tag.
 
 ```sh
 wheelwitness --matrix previous/ candidate/ \
@@ -96,22 +98,23 @@ The [matrix guide](https://github.com/miriyaladhanwinn/wheelwitness/blob/main/do
 
 ## GitHub Actions
 
-After your build has staged the verified previous release and candidate wheels, add this step to a job with read-only permissions. It pins the [tested Action revision](https://github.com/miriyaladhanwinn/wheelwitness/actions/runs/49091789132).
+If your last release is on PyPI, add this step after your build in a job with read-only permissions. Replace `packaging==25.0` with your public project and its exact previous version. Put all wheels for the new release in `dist/`.
 
 ```yaml
 - name: Compare wheel releases
   id: wheels
-  uses: miriyaladhanwinn/wheelwitness@f9cfb3724afe13d0629f255e92d3539c745ee7f4
+  uses: miriyaladhanwinn/wheelwitness@8a187024c95e86e4c6d6ec60f5278d72b8ed2583
   with:
-    matrix: "true"
-    baseline: previous
-    candidate: candidate
+    pypi-baseline: "packaging==25.0"
+    candidate: dist
     report-only: "true"
 ```
 
-Open the job summary to see the findings. `steps.wheels.outputs.exit-code` keeps the real result. Report-only mode lets a policy failure through while still failing on invalid input. Remove `report-only` to enforce the policy.
+The [tested Action](https://github.com/miriyaladhanwinn/wheelwitness/actions/runs/49273192573) verifies the public baseline against the sizes and SHA-256 values listed by PyPI. Candidate wheels stay on the runner. To compare two staged directories, replace `pypi-baseline` with `baseline: previous` and `matrix: "true"` on separate lines. Use the [pinned revision above](https://github.com/miriyaladhanwinn/wheelwitness/tree/8a187024c95e86e4c6d6ec60f5278d72b8ed2583) for PyPI support.
 
-[Try a manual workflow on one pair](https://github.com/miriyaladhanwinn/wheelwitness/blob/main/demo/maintainer-pilot.md) or [add required tags, paths and an expiry date](https://github.com/miriyaladhanwinn/wheelwitness/blob/main/docs/matrix.md#action-inputs). The Action sets up Python and installs WheelWitness. Only the comparison itself is offline.
+Open the job summary to see the findings. `steps.wheels.outputs.exit-code` keeps the real result. Report-only mode lets a policy failure through while still failing on invalid input or failed downloads. Remove `report-only` to enforce the policy.
+
+[Try a manual workflow on one pair](https://github.com/miriyaladhanwinn/wheelwitness/blob/main/demo/maintainer-pilot.md) or [add required tags, paths and an expiry date](https://github.com/miriyaladhanwinn/wheelwitness/blob/main/docs/matrix.md#action-inputs). The Action sets up Python and installs WheelWitness. Comparisons on staged files run offline.
 
 ## Release policy
 

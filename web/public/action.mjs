@@ -1,29 +1,29 @@
-// Emit a step, not a workflow. Only the selected filenames and explicit policy
-// values belong in the snippet. No field comes from inspected wheel contents.
-export function actionStep(config) {
-  const { baseline, candidate, strict, matrix, required, targets, tags } =
-    config;
-  const safe = (value) => {
-    // YAML quoting alone cannot turn a GitHub Actions expression into plain text.
-    if (/\$\{\{|[\p{Cc}\p{Cf}\u2028\u2029]/u.test(value)) {
-      throw Error(
-        "This policy contains characters that can’t be exported to a workflow. See the Action guide for manual setup.",
-      );
-    }
-    return value;
-  };
-  const source = (dir, files) =>
-    JSON.stringify(matrix ? dir : dir + "/" + safe(files[0].name));
+// Only filenames, explicit policy values and the selected PyPI release belong
+// in a step. No field comes from inside an inspected archive.
+const action =
+  "miriyaladhanwinn/wheelwitness@8a187024c95e86e4c6d6ec60f5278d72b8ed2583";
+
+function safe(value) {
+  // YAML quoting alone cannot turn an Actions expression into plain text.
+  if (/\$\{\{|[\p{Cc}\p{Cf}\u2028\u2029]/u.test(value)) {
+    throw Error(
+      "This policy contains characters that can’t be exported to a workflow. See the Action guide for manual setup.",
+    );
+  }
+  return value;
+}
+
+function buildStep(inputs, { required, tags, strict, targets = [] }) {
   const lines = [
     "- name: Compare wheel releases",
     "  id: wheelwitness",
-    "  uses: miriyaladhanwinn/wheelwitness@f9cfb3724afe13d0629f255e92d3539c745ee7f4",
+    "  uses: " + action,
     "  with:",
-    "    baseline: " + source("previous", baseline),
-    "    candidate: " + source("candidate", candidate),
+    ...Object.entries(inputs).map(
+      ([key, value]) => "    " + key + ": " + JSON.stringify(safe(value)),
+    ),
     '    report-only: "true"',
   ];
-  if (matrix) lines.push('    matrix: "true"');
   if (strict) lines.push('    strict: "true"');
   if (targets.length)
     lines.push(
@@ -40,4 +40,29 @@ export function actionStep(config) {
       );
   }
   return lines.join("\n") + "\n";
+}
+
+export function actionStep(config) {
+  const { baseline, candidate, matrix } = config;
+  const source = (dir, files) => (matrix ? dir : dir + "/" + files[0].name);
+  return buildStep(
+    {
+      baseline: source("previous", baseline),
+      candidate: source("candidate", candidate),
+      ...(matrix ? { matrix: "true" } : {}),
+    },
+    config,
+  );
+}
+
+// For the next build, today's candidate becomes the previous release.
+export function publicActionStep({ manifest, policy }) {
+  return buildStep(
+    {
+      "pypi-baseline": manifest.project + "==" + manifest.candidate.version,
+      ...(manifest.tag ? { "pypi-tag": manifest.tag } : {}),
+      candidate: "dist",
+    },
+    policy,
+  );
 }

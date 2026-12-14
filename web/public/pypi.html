@@ -75,6 +75,7 @@
           <button data-pick="autobahn">Autobahn</button>
           <button data-pick="mlx">MLX</button>
           <button data-pick="restored">MLX repaired</button>
+          <button data-pick="template">Missing template</button>
         </div>
         <form id="query" autocomplete="off">
           <div class="options">
@@ -117,6 +118,34 @@
             <p class="fine">
               A filter selects wheels that advertise this tag on both sides.
               Leave it empty to see all platform changes.
+            </p>
+          </details>
+          <details id="policyFields">
+            <summary>
+              Require a file or platform <span id="policyNote"></span>
+            </summary>
+            <div class="options">
+              <label
+                >Required file in each candidate wheel<input
+                  id="path"
+                  placeholder="your_package/py.typed"
+                  maxlength="240"
+                  autocapitalize="off"
+                  spellcheck="false"
+              /></label>
+              <label
+                >Required tag in the candidate release<input
+                  id="requireTag"
+                  placeholder="cp312-cp312-win_amd64"
+                  maxlength="250"
+                  autocapitalize="off"
+                  spellcheck="false"
+              /></label>
+            </div>
+            <p class="fine">
+              Both fields are optional. Check for a file or tag even if the
+              previous release also lacked it. Use public values only. Anyone
+              with a copied trial link can read these fields.
             </p>
           </details>
           <div class="actions">
@@ -168,14 +197,35 @@
         </div>
         <p id="note"></p>
         <div id="findings"></div>
+        <details id="ci">
+          <summary>Check your next build with GitHub Actions</summary>
+          <p id="ciScope"></p>
+          <p class="fine">
+            Paste this step after your build. Put all new wheels for one release
+            in <code>dist/</code>. Findings appear in the job summary. Invalid
+            inputs and network failures still stop the job.
+          </p>
+          <pre><code id="snippet"></code></pre>
+          <div class="actions">
+            <button id="copyStep" class="primary">Copy Action step</button>
+            <a
+              href="https://github.com/miriyaladhanwinn/wheelwitness#github-actions"
+              >Action guide</a
+            >
+            <span id="copied" role="status"></span>
+          </div>
+        </details>
         <div class="actions">
           <a
-            href="https://github.com/miriyaladhanwinn/wheelwitness#github-actions"
-            >Try in CI</a
+            href="https://github.com/miriyaladhanwinn/wheelwitness/blob/main/demo/pypi-trial.md#run-in-a-fork"
+            >Try in a fork</a
           >
           <a
             href="https://github.com/miriyaladhanwinn/wheelwitness/issues/new?template=release_trial.md"
             >Tell us how it went</a
+          >
+          <a href="https://github.com/miriyaladhanwinn/wheelwitness"
+            >Star on GitHub</a
           >
         </div>
       </section>

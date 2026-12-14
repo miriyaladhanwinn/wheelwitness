@@ -56,10 +56,10 @@ wheelwitness --matrix previous candidate --require-path packaging/py.typed --qui
 
 [Run this check in a browser](https://miriyaladhanwinn.github.io/wheelwitness/pypi.html#project=packaging&before=25.0&after=26.0&path=packaging%2Fpy.typed) or [see why the path matters](https://miriyaladhanwinn.github.io/wheelwitness/py-typed.html). The example uses one universal wheel per release. For platform-specific builds, a normal pip download picks a compatible wheel for one environment. Use all artifacts from your build or the [public baseline Action](#github-actions) to check the full matrix.
 
-For version-pinned installs use `python -m pip install wheelwitness==0.1.4`. The [PyPI files](https://pypi.org/project/wheelwitness/0.1.4/#files) match the [attested GitHub release](https://github.com/miriyaladhanwinn/wheelwitness/blob/main/docs/maintenance.md#verify-a-release).
+For a version-pinned install use `python -m pip install wheelwitness==0.1.5`. See the [release files](https://github.com/miriyaladhanwinn/wheelwitness/releases) and [verification instructions](https://github.com/miriyaladhanwinn/wheelwitness/blob/main/docs/maintenance.md#verify-a-release).
 
 <details>
-<summary>Install the hash-pinned wheel directly from GitHub</summary>
+<summary>Reproduce an older check with the hash-pinned 0.1.4 wheel from GitHub</summary>
 
 ```sh
 python -m pip install "https://github.com/miriyaladhanwinn/wheelwitness/releases/download/v0.1.4/wheelwitness-0.1.4-py3-none-any.whl#sha256=51c8008f752b34f1ddf88cefc0d78a58b6d13c821bc2acc97b4c062f9528812f"
@@ -119,6 +119,24 @@ wheelwitness --matrix previous/ candidate/ \
 
 The [matrix guide](https://github.com/miriyaladhanwinn/wheelwitness/blob/main/docs/matrix.md) explains compressed tags, split and merged wheels, scoped waivers and the JSON format.
 
+## Share checks in pyproject.toml
+
+With WheelWitness 0.1.5 or newer, keep required files, tags and supported Python versions in one reviewed table. This example uses the two wheels from the [quick start](#quick-start).
+
+```toml
+[tool.wheelwitness]
+required-paths = ["packaging/py.typed"]
+required-tags = ["py3-none-any"]
+python-targets = ["3.11", "3.12"]
+strict = false
+```
+
+```sh
+wheelwitness --matrix previous candidate --config pyproject.toml
+```
+
+The checker reads a file only when you select it. Extra flags add requirements. Strict mode applies if either source enables it. Use `config: pyproject.toml` in a GitHub Actions step to run the same policy. The [configuration guide](https://github.com/miriyaladhanwinn/wheelwitness/blob/main/docs/configuration.md) includes a passing check and a deliberate failure.
+
 ## GitHub Actions
 
 If your last release is on PyPI, add this step after your build in a job with read-only permissions. Replace `packaging==25.0` with your public project and its exact previous version. Put all wheels for the new release in `dist/`.
@@ -126,14 +144,14 @@ If your last release is on PyPI, add this step after your build in a job with re
 ```yaml
 - name: Compare wheel releases
   id: wheels
-  uses: miriyaladhanwinn/wheelwitness@8a187024c95e86e4c6d6ec60f5278d72b8ed2583
+  uses: miriyaladhanwinn/wheelwitness@0570b19ebdbb8d1a59541a1126c239693daa010f
   with:
     pypi-baseline: "packaging==25.0"
     candidate: dist
     report-only: "true"
 ```
 
-The [tested Action](https://github.com/miriyaladhanwinn/wheelwitness/actions/runs/49273192573) verifies the public baseline against the sizes and SHA-256 values listed by PyPI. Candidate wheels stay on the runner. To compare two staged directories, replace `pypi-baseline` with `baseline: previous` and `matrix: "true"` on separate lines. Use the [pinned revision above](https://github.com/miriyaladhanwinn/wheelwitness/tree/8a187024c95e86e4c6d6ec60f5278d72b8ed2583) for PyPI support.
+The [pinned Action](https://github.com/miriyaladhanwinn/wheelwitness/tree/0570b19ebdbb8d1a59541a1126c239693daa010f) verifies the public baseline against the sizes and SHA-256 values listed by PyPI. Candidate wheels stay on the runner. To compare two staged directories, replace `pypi-baseline` with `baseline: previous` and `matrix: "true"` on separate lines.
 
 Open the job summary to see the findings. `steps.wheels.outputs.exit-code` keeps the real result. Report-only mode lets a policy failure through while still failing on invalid input or failed downloads. Remove `report-only` to enforce the policy.
 
@@ -175,7 +193,7 @@ Waived findings remain visible through the expiry date, inclusive. Expired waive
 
 ## Where it fits
 
-Run WheelWitness after the build and before publication. Keep metadata checks, installation tests, downstream type checks and runtime smoke tests. A matching tag or file path alone cannot prove binary compatibility, correct contents, integrity or runtime behavior. The only runtime dependency is PyPA's `packaging`.
+Run WheelWitness after the build and before publication. Keep metadata checks, installation tests, downstream type checks and runtime smoke tests. A matching tag or file path alone cannot prove binary compatibility, correct contents, integrity or runtime behavior. The checker uses PyPA's `packaging`. Python 3.10 also needs the `tomli` backport, which pip installs automatically.
 
 ## Help improve release checks
 

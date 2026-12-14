@@ -23,6 +23,10 @@ inputs:
     description: Compare flat directories of wheels by exact compatibility tag.
     required: false
     default: "false"
+  config:
+    description: Optional path to a TOML file with [tool.wheelwitness]. Explicit requirements are added to the file's policy.
+    required: false
+    default: ""
   required-tags:
     description: Exact interpreter-abi-platform tags to require in the candidate matrix, one per line.
     required: false
@@ -73,6 +77,7 @@ runs:
         WW_PYPI_TAG: ${{ inputs.pypi-tag }}
         WW_CANDIDATE: ${{ inputs.candidate }}
         WW_MATRIX: ${{ inputs.matrix }}
+        WW_CONFIG: ${{ inputs.config }}
         WW_REQUIRED_TAGS: ${{ inputs.required-tags }}
         WW_PYTHON_TARGETS: ${{ inputs.python-targets }}
         WW_REQUIRED_PATHS: ${{ inputs.required-paths }}

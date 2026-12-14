@@ -11,6 +11,7 @@ from pathlib import Path
 
 from . import __version__
 from .compare import DEFAULT_PYTHON, apply_waivers, compare, load_waivers, parse_python
+from .config import Policy, load_policy
 from .matrix import compare_releases, read_release
 from .reader import read_wheel
 
@@ -46,6 +47,10 @@ def _output(report: dict, style: str) -> str:
     title = f"{report['distribution']} {report['baseline']} → {report['candidate']}"
     outcome = f"Gate: {report['gate'].upper()} · Targets: {', '.join(report['python_targets'])}"
     context = [outcome]
+    if policy := report.get("policy"):
+        context.append("Project policy: [tool.wheelwitness] · Strict: " + ("yes" if policy["strict"] else "no"))
+        if policy["required_paths"]:
+            context.append("Required files: " + ", ".join(policy["required_paths"]))
     if matrix := report.get("matrix"):
         context.append(f"Wheels: {len(matrix['baseline_wheels'])} → {len(matrix['candidate_wheels'])}"
                        f" · Compared pairs: {len(matrix['pairs'])}"
@@ -98,12 +103,14 @@ def _quiet(report: dict, *, strict: bool) -> str:
     return "\n".join(lines)
 
 
-def main(argv: list[str] | None = None) -> int:
+def main(argv: list[str] | None = None, *, policy: Policy | None = None) -> int:
     arg = argparse.ArgumentParser(description=__doc__)
     arg.add_argument("--version", action="version", version=__version__)
     arg.add_argument("baseline", type=Path, help="previous .whl file or --matrix directory")
     arg.add_argument("candidate", type=Path, help="proposed .whl file or --matrix directory")
     arg.add_argument("--matrix", action="store_true", help="compare two directories of wheels by exact tags")
+    arg.add_argument("--config", type=Path, action="append", metavar="FILE",
+                     help="read [tool.wheelwitness] from this TOML file and add any command-line requirements")
     arg.add_argument("--require-tag", action="append", default=[],
                      help="require one exact interpreter-abi-platform tag in the candidate matrix; repeatable")
     arg.add_argument("--python", action="append", help="supported target, repeatable; default: 3.8.0 through 3.15.0")
@@ -122,25 +129,33 @@ def main(argv: list[str] | None = None) -> int:
     if opts.quiet and opts.format != "text":
         arg.error("--quiet requires --format text")
     try:
-        targets = tuple(dict.fromkeys(parse_python(t) for t in opts.python)) if opts.python else DEFAULT_PYTHON
+        if opts.config is not None:
+            if policy is not None or len(opts.config) != 1:
+                raise ValueError("supply only one project policy")
+            policy = load_policy(opts.config[0])
+        configured = policy or Policy()
+        targets = tuple(dict.fromkeys((*configured.targets, *map(parse_python, opts.python or ())))) or DEFAULT_PYTHON
+        paths = tuple(dict.fromkeys((*configured.paths, *opts.require_path)))
+        tags = (*configured.tags, *opts.require_tag)
+        strict = configured.strict or opts.strict
         matrix = None
         if opts.matrix:
             baseline = read_release(opts.baseline)
             candidate = read_release(opts.candidate)
             findings, matrix = compare_releases(
                 baseline, candidate, targets, group_assets=not opts.show_asset_paths,
-                required_paths=tuple(opts.require_path), required_tags=tuple(opts.require_tag),
+                required_paths=paths, required_tags=tags,
             )
         else:
-            if opts.require_tag:
+            if tags:
                 raise ValueError("--require-tag requires --matrix and two wheel directories")
             baseline = read_wheel(opts.baseline)
             candidate = read_wheel(opts.candidate)
             findings = compare(baseline, candidate, targets, group_assets=not opts.show_asset_paths,
-                               required_paths=tuple(opts.require_path))
+                               required_paths=paths)
         if opts.waivers:
             findings = apply_waivers(findings, load_waivers(opts.waivers), opts.as_of or datetime.now(timezone.utc).date())
-        fail = any(not item.waiver and (opts.strict or item.severity == "fail") for item in findings)
+        fail = any(not item.waiver and (strict or item.severity == "fail") for item in findings)
         report = {
             "schema_version": SCHEMA_VERSION, "distribution": candidate.name,
             "baseline": baseline.version, "candidate": candidate.version, "gate": "fail" if fail else "pass",
@@ -148,11 +163,13 @@ def main(argv: list[str] | None = None) -> int:
         }
         if matrix is not None:
             report["matrix"] = matrix
+        if policy is not None:
+            report["policy"] = {"required_paths": list(paths), "strict": strict}
         if opts.output is not None:
             if not _write_report(opts.output, _output(report, opts.format)):
                 return 2
         elif opts.quiet:
-            _emit(_quiet(report, strict=opts.strict))
+            _emit(_quiet(report, strict=strict))
         else:
             _emit(_output(report, opts.format))
         return int(fail)

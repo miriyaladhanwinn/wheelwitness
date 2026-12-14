@@ -13,6 +13,7 @@ Read the [Code of Conduct](CODE_OF_CONDUCT.md). Keep examples public or syntheti
 |---|---|---|
 | Wheel reading and rule behavior | [reader.py](src/wheelwitness/reader.py), [compare.py](src/wheelwitness/compare.py) | [Pair tests](tests/test_wheelwitness.py) |
 | Coverage across platforms | [matrix.py](src/wheelwitness/matrix.py) | [Matrix tests](tests/test_matrix.py) |
+| Shared project policy | [config.py](src/wheelwitness/config.py), [cli.py](src/wheelwitness/cli.py) | [Configuration tests](tests/test_config.py), [Action tests](tests/test_action.py) |
 | Action summaries and exit codes | [run_action.py](ci/run_action.py) | [Action tests](tests/test_action.py) |
 | Public package trials | [pypi_trial.py](demo/pypi_trial.py) | [Offline helper tests](tests/test_pypi_trial.py) |
 | Browser reports | [Browser sources](web/public) | [Rebuild and test](web/README.md) |

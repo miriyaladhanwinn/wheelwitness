@@ -16,6 +16,12 @@ copied trial links as public. The browser downloads its runtime
 and processes selected files on the device. See the [browser privacy
 notes](https://miriyaladhanwinn.github.io/wheelwitness/about.html).
 
+Configuration files are opt-in. For a release gate, review changes to
+`[tool.wheelwitness]` and any waivers with the same care as changes to the
+build job. Use a policy from a trusted revision when evaluating proposed
+changes. The configuration cannot select downloads, run commands, set
+report-only mode or specify output paths.
+
 ## Reporting a vulnerability
 
 Keep suspected vulnerabilities out of public issues. Choose either private channel.

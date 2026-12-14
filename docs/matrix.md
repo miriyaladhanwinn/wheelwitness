@@ -47,6 +47,8 @@ Exact tag coverage is a release policy. A changed manylinux floor, a switch to `
 
 ## Action inputs
 
+Use `config: pyproject.toml` to share a [project policy](configuration.md) with local CLI users. The Action requires an explicit path to the checked-out policy. You can still pass extra requirements directly.
+
 Choose one baseline source. The candidate stays on the runner in both modes.
 
 | Input | Baseline | Candidate |
@@ -64,7 +66,7 @@ This example uses staged directories.
 ```yaml
 - name: Inspect the release matrix
   id: wheels
-  uses: miriyaladhanwinn/wheelwitness@8a187024c95e86e4c6d6ec60f5278d72b8ed2583
+  uses: miriyaladhanwinn/wheelwitness@0570b19ebdbb8d1a59541a1126c239693daa010f
   with:
     matrix: "true"
     baseline: previous

@@ -39,26 +39,24 @@ jobs:
       - run: python -m unittest discover -s tests -v
       - run: wheelwitness --version
   package:
-    name: Compare our own wheel to v0.1.3
+    name: Verify our project policy against the v0.1.4 release
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-          repository: miriyaladhanwinn/wheelwitness
-          ref: 91f31285ef0955a54ceaadbca1a94fe465385b2f # v0.1.3
-          path: .previous
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.14"
-      - name: Build the tagged baseline and the candidate from its source archive
+      - name: Verify the released baseline and build the candidate from its source archive
         run: |
           python -m pip install build twine
-          python -m build .previous --wheel --outdir "$RUNNER_TEMP/previous"
+          mkdir "$RUNNER_TEMP/previous"
+          baseline="$RUNNER_TEMP/previous/wheelwitness-0.1.4-py3-none-any.whl"
+          curl --fail --show-error --silent --location --retry 3 \
+            "https://github.com/miriyaladhanwinn/wheelwitness/releases/download/v0.1.4/${baseline##*/}" -o "$baseline"
+          echo "51c8008f752b34f1ddf88cefc0d78a58b6d13c821bc2acc97b4c062f9528812f  $baseline" | sha256sum --check
           python -m build --outdir "$RUNNER_TEMP/candidate"
           python -m twine check --strict "$RUNNER_TEMP"/candidate/*
           python -m pip install "$RUNNER_TEMP"/candidate/*.whl
@@ -69,8 +67,7 @@ jobs:
       - name: Run the installed checker on its own release artifacts
         working-directory: ${{ runner.temp }}
         run: |
-          wheelwitness --matrix previous candidate --require-tag py3-none-any \
-            --require-path wheelwitness/cli.py --require-path wheelwitness/matrix.py \
+          wheelwitness --matrix previous candidate --config "$GITHUB_WORKSPACE/pyproject.toml" \
             --format markdown >> "$GITHUB_STEP_SUMMARY"
       - name: Run the tests shipped in the source distribution
         working-directory: ${{ runner.temp }}
@@ -187,7 +184,12 @@ jobs:
           test "$REQUIRED_RESULT" = success
 
       - name: Stage a matrix with an omitted platform build
-        run: python demo/make_matrix.py .test-matrix
+        run: |
+          python demo/make_matrix.py .test-matrix
+          cat > .test-matrix/pyproject.toml <<'TOML'
+          [tool.wheelwitness]
+          required-tags = ["cp312-cp312-win_amd64", "cp312-cp312-manylinux_2_28_aarch64"]
+          TOML
       - id: matrix-trial
         uses: ./
         with:
@@ -195,18 +197,14 @@ jobs:
           candidate: .test-matrix/candidate
           matrix: "true"
           report-only: "true"
-          required-tags: |
-            cp312-cp312-win_amd64
-            cp312-cp312-manylinux_2_28_aarch64
+          config: .test-matrix/pyproject.toml
       - id: matrix-repaired
         uses: ./
         with:
           baseline: .test-matrix/previous
           candidate: .test-matrix/repaired
           matrix: "true"
-          required-tags: |
-            cp312-cp312-win_amd64
-            cp312-cp312-manylinux_2_28_aarch64
+          config: .test-matrix/pyproject.toml
       - name: Check missing and restored builds
         env:
           TRIAL: ${{ steps.matrix-trial.outputs.exit-code }}

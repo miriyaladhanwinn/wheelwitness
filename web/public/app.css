@@ -683,8 +683,21 @@ footer a {
 }
 #ci .actions {
   gap: 16px;
+  flex-wrap: wrap;
 }
-#copied {
+#configChoice {
+  margin: 16px 0;
+  width: fit-content;
+}
+#configChoice input {
+  flex: none;
+}
+#sharedPolicy {
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--line);
+}
+#copied,
+#policyCopied {
   color: var(--muted);
 }
 .options {

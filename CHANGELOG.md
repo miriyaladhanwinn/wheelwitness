@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Copy a [shared policy](https://github.com/miriyaladhanwinn/wheelwitness/blob/main/docs/configuration.md#start-from-a-browser-check) and its matching report-only GitHub Actions step after comparing local or public wheels in the browser. Both views use the verified 0.1.5 wheel.
+
 ## 0.1.5 (2026-12-14)
 
 - Keep required files, platform tags, Python targets and strict mode in a [shared project policy](https://github.com/miriyaladhanwinn/wheelwitness/blob/main/docs/configuration.md). Pass `--config pyproject.toml` locally or `config: pyproject.toml` to the Action. A file is read only when explicitly selected. Additional CLI or Action requirements combine with the file.

@@ -39,7 +39,7 @@ jobs:
         run: python web/build.py _site
       - name: Compare the WebAssembly engine with the exact same packages on CPython
         run: |
-          cp _site/runtime/wheelwitness.zip "$RUNNER_TEMP/wheelwitness-0.1.4-py3-none-any.whl"
+          cp _site/runtime/wheelwitness.zip "$RUNNER_TEMP/wheelwitness-0.1.5-py3-none-any.whl"
           cp _site/runtime/packaging.zip "$RUNNER_TEMP/packaging-26.4-py3-none-any.whl"
           python -m pip install --no-index "$RUNNER_TEMP"/*.whl
           python demo/make_matrix.py matrix-demo

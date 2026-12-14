@@ -59,10 +59,10 @@ wheelwitness --matrix previous candidate --require-path packaging/py.typed --qui
 For a version-pinned install use `python -m pip install wheelwitness==0.1.5`. See the [release files](https://github.com/miriyaladhanwinn/wheelwitness/releases) and [verification instructions](https://github.com/miriyaladhanwinn/wheelwitness/blob/main/docs/maintenance.md#verify-a-release).
 
 <details>
-<summary>Reproduce an older check with the hash-pinned 0.1.4 wheel from GitHub</summary>
+<summary>Install the hash-pinned 0.1.5 wheel from GitHub</summary>
 
 ```sh
-python -m pip install "https://github.com/miriyaladhanwinn/wheelwitness/releases/download/v0.1.4/wheelwitness-0.1.4-py3-none-any.whl#sha256=51c8008f752b34f1ddf88cefc0d78a58b6d13c821bc2acc97b4c062f9528812f"
+python -m pip install "https://github.com/miriyaladhanwinn/wheelwitness/releases/download/v0.1.5/wheelwitness-0.1.5-py3-none-any.whl#sha256=e1b2e820cde77bc9039959802c1b54fb84bbda7d7d9e7c8ae8e7e66201facc02"
 ```
 
 </details>
@@ -123,6 +123,8 @@ The [matrix guide](https://github.com/miriyaladhanwinn/wheelwitness/blob/main/do
 
 With WheelWitness 0.1.5 or newer, keep required files, tags and supported Python versions in one reviewed table. This example uses the two wheels from the [quick start](#quick-start).
 
+You can also [generate a table from a browser check](https://github.com/miriyaladhanwinn/wheelwitness/blob/main/docs/configuration.md#start-from-a-browser-check). Open the GitHub Actions section of your result and select **Keep these checks in pyproject.toml**.
+
 ```toml
 [tool.wheelwitness]
 required-paths = ["packaging/py.typed"]
@@ -144,14 +146,14 @@ If your last release is on PyPI, add this step after your build in a job with re
 ```yaml
 - name: Compare wheel releases
   id: wheels
-  uses: miriyaladhanwinn/wheelwitness@0570b19ebdbb8d1a59541a1126c239693daa010f
+  uses: miriyaladhanwinn/wheelwitness@68ca2ff9211f536dc1891ea559a1c7f4e6e9b1c9
   with:
     pypi-baseline: "packaging==25.0"
     candidate: dist
     report-only: "true"
 ```
 
-The [pinned Action](https://github.com/miriyaladhanwinn/wheelwitness/tree/0570b19ebdbb8d1a59541a1126c239693daa010f) verifies the public baseline against the sizes and SHA-256 values listed by PyPI. Candidate wheels stay on the runner. To compare two staged directories, replace `pypi-baseline` with `baseline: previous` and `matrix: "true"` on separate lines.
+The [pinned Action](https://github.com/miriyaladhanwinn/wheelwitness/tree/68ca2ff9211f536dc1891ea559a1c7f4e6e9b1c9) verifies the public baseline against the sizes and SHA-256 values listed by PyPI. Candidate wheels stay on the runner. To compare two staged directories, replace `pypi-baseline` with `baseline: previous` and `matrix: "true"` on separate lines.
 
 Open the job summary to see the findings. `steps.wheels.outputs.exit-code` keeps the real result. Report-only mode lets a policy failure through while still failing on invalid input or failed downloads. Remove `report-only` to enforce the policy.
 

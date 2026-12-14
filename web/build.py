@@ -28,12 +28,12 @@ ASSETS = {
         ),
         "81383611a09c1bc0b08b76e0fd5829d7c6824c65b27a6aee339da133f4233ea2",
     ),
-    "wheelwitness-0.1.4-py3-none-any.whl": (
+    "wheelwitness-0.1.5-py3-none-any.whl": (
         (
-            "https://github.com/miriyaladhanwinn/wheelwitness/releases/download/v0.1.4/"
-            "wheelwitness-0.1.4-py3-none-any.whl"
+            "https://github.com/miriyaladhanwinn/wheelwitness/releases/download/v0.1.5/"
+            "wheelwitness-0.1.5-py3-none-any.whl"
         ),
-        "51c8008f752b34f1ddf88cefc0d78a58b6d13c821bc2acc97b4c062f9528812f",
+        "e1b2e820cde77bc9039959802c1b54fb84bbda7d7d9e7c8ae8e7e66201facc02",
     ),
     "pyodide-LICENSE.txt": (
         "https://raw.githubusercontent.com/pyodide/pyodide/314.0.8/LICENSE",
@@ -103,7 +103,7 @@ def build(output: Path, cache: Path | None) -> None:
         env={**os.environ, "PYTHONPATH": str((runtime / "packaging.zip").resolve())},
         check=True,
     )
-    print(f"Built {output} with verified WheelWitness 0.1.4 and Pyodide 314.0.8")
+    print(f"Built {output} with verified WheelWitness 0.1.5 and Pyodide 314.0.8")
 
 
 if __name__ == "__main__":

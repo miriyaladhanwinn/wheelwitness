@@ -1,4 +1,5 @@
 import { publicActionStep } from "./action.mjs";
+import { clearStep, offerStep } from "./step-panel.mjs";
 import { fieldsFromLink, names, trialLink } from "./trial-link.mjs";
 
 const byId = (id) => document.getElementById(id);
@@ -48,9 +49,7 @@ function invalidate() {
   metadata = report = undefined;
   status();
   put("shareStatus", "");
-  put("snippet", "");
-  put("copied", "");
-  byId("ci").open = false;
+  clearStep();
   byId("overview").hidden = byId("report").hidden = true;
   const fields = values();
   put("tagNote", fields.tag ? " · Active" : "");
@@ -234,13 +233,7 @@ function findings(result) {
           ". All local builds are checked."
         : ""),
   );
-  try {
-    put("snippet", publicActionStep(metadata));
-    byId("copyStep").hidden = false;
-  } catch (error) {
-    put("snippet", error.message);
-    byId("copyStep").hidden = true;
-  }
+  offerStep((file) => publicActionStep(metadata, file), metadata.policy);
   byId("report").hidden = false;
   byId("verdict").focus();
 }
@@ -312,17 +305,6 @@ byId("share").onclick = async () => {
   } catch {
     if (source === metadata)
       put("shareStatus", "Copy this link to the public inputs. " + link.href);
-  }
-};
-
-byId("copyStep").onclick = async () => {
-  const source = metadata;
-  try {
-    await navigator.clipboard.writeText(byId("snippet").textContent);
-    if (source === metadata) put("copied", "Action step copied.");
-  } catch {
-    if (source === metadata)
-      put("copied", "Select the step and copy it manually.");
   }
 };
 

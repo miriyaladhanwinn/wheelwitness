@@ -71,7 +71,7 @@ jobs:
           PY
       - name: Compare in report-only mode
         id: wheel-check
-        uses: miriyaladhanwinn/wheelwitness@f9cfb3724afe13d0629f255e92d3539c745ee7f4
+        uses: miriyaladhanwinn/wheelwitness@68ca2ff9211f536dc1891ea559a1c7f4e6e9b1c9
         with:
           baseline: ${{ steps.pair.outputs.baseline }}
           candidate: ${{ steps.pair.outputs.candidate }}

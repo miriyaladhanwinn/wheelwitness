@@ -66,7 +66,7 @@ This example uses staged directories.
 ```yaml
 - name: Inspect the release matrix
   id: wheels
-  uses: miriyaladhanwinn/wheelwitness@0570b19ebdbb8d1a59541a1126c239693daa010f
+  uses: miriyaladhanwinn/wheelwitness@68ca2ff9211f536dc1891ea559a1c7f4e6e9b1c9
   with:
     matrix: "true"
     baseline: previous

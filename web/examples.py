@@ -46,7 +46,7 @@ def reports(source: Path, assets: Path | None) -> dict:
     with TemporaryDirectory() as folder:
         runtime = []
         for name in (
-            "wheelwitness-0.1.4-py3-none-any.whl",
+            "wheelwitness-0.1.5-py3-none-any.whl",
             "packaging-26.4-py3-none-any.whl",
         ):
             path = Path(folder) / name

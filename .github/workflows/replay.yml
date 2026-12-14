@@ -11,6 +11,7 @@ on:
       - "demo/pypi_trial.py"
       - "demo/replay.py"
       - "demo/wheels.lock.json"
+      - "docs/configuration.md"
       - "web/build.py"
       - "web/examples.py"
       - "web/public/examples.json"
@@ -26,6 +27,7 @@ on:
       - "demo/pypi_trial.py"
       - "demo/replay.py"
       - "demo/wheels.lock.json"
+      - "docs/configuration.md"
       - "web/build.py"
       - "web/examples.py"
       - "web/public/examples.json"
@@ -110,3 +112,39 @@ jobs:
           wheelwitness --matrix previous candidate --require-path src/packaging/py.typed --quiet > source-path.txt || status=$?
           test "$status" = 1
           grep -F 'FAIL required-path-missing py3-none-any::src/packaging/py.typed' source-path.txt
+      - name: Check the project policy shown in the README and configuration guide
+        shell: bash
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import re
+
+          def policy(name):
+              text = Path(name).read_text(encoding="utf-8")
+              block, = re.findall(r"^```toml\n(\[tool\.wheelwitness\]\n.*?)^```$", text, re.M | re.S)
+              return block
+
+          example = policy("docs/configuration.md")
+          if example != policy("README.md"):
+              raise SystemExit("The two quick starts use different policies")
+          Path("example.toml").write_text(example, encoding="utf-8")
+          PY
+          cd "$RUNNER_TEMP/marker-example"
+          config="$GITHUB_WORKSPACE/example.toml"
+          wheelwitness --matrix previous candidate --config "$config"
+          status=0
+          wheelwitness --matrix previous candidate --config "$config" --require-path packaging/missing.txt --quiet > added.txt || status=$?
+          test "$status" = 1
+          grep -F 'FAIL required-path-missing py3-none-any::packaging/missing.txt' added.txt
+      - name: Run the documented Action revision with the same policy
+        uses: miriyaladhanwinn/wheelwitness@0570b19ebdbb8d1a59541a1126c239693daa010f
+        id: documented
+        with:
+          pypi-baseline: "packaging==25.0"
+          candidate: ${{ runner.temp }}/marker-example/candidate
+          config: example.toml
+          report-only: "true"
+      - name: Expect the same passing gate on the runner
+        env:
+          RESULT: ${{ steps.documented.outputs.exit-code }}
+        run: test "$RESULT" = 0

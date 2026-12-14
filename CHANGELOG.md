@@ -2,7 +2,7 @@
 
 ## 0.1.5 (2026-12-14)
 
-- Keep required files, platform tags, Python targets and strict mode in a shared `[tool.wheelwitness]` table. Pass `--config pyproject.toml` locally or `config: pyproject.toml` to the Action. A file is read only when explicitly selected. Additional CLI or Action requirements combine with the file.
+- Keep required files, platform tags, Python targets and strict mode in a [shared project policy](https://github.com/miriyaladhanwinn/wheelwitness/blob/main/docs/configuration.md). Pass `--config pyproject.toml` locally or `config: pyproject.toml` to the Action. A file is read only when explicitly selected. Additional CLI or Action requirements combine with the file.
 - Show the effective required paths and strict setting in configured reports. An invalid configuration stops the check with exit 2, including report-only jobs.
 - Verify WheelWitness's own release with the checked-in policy and the hash-pinned 0.1.4 wheel. Python 3.10 installs the Tomli backport. Python 3.11 and newer use the standard library.
 - Install from [PyPI](https://pypi.org/project/wheelwitness/) and [check a typing marker](https://miriyaladhanwinn.github.io/wheelwitness/py-typed.html) without a source checkout.

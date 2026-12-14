@@ -31,3 +31,15 @@ sha256sum --check SHA256SUMS
 ```
 
 For a future release, update the package version and changelog together. Review the baseline tag in the [build workflow](../.github/workflows/check.yml). Dispatch it from the reviewed main commit with attestation enabled. Confirm the installed wheel, source-distribution tests, composite Action and public replays pass. Verify the manifest and provenance before attaching the exact tested files to a release at that commit. Recheck the public download from a clean environment. The [browser update](../web/README.md#refresh-case-studies) has separate pinned inputs.
+
+## Preview files for PyPI
+
+The [release artifact workflow](../.github/workflows/release-artifacts.yml) has a manual preview. Enter the exact version in `pyproject.toml` and leave **publish** unchecked. For example, use `0.1.4` without a leading `v`. Open the summary and compare the two SHA-256 values with the GitHub release. The run retains `wheelwitness-distributions` for 14 days. A push or a preview without a version builds the checkout.
+
+- If a matching `v<version>` release exists, the [selector](../ci/release_files.py) downloads the three attached files. It verifies all three attestations against the tag commit, main branch, signing workflow and GitHub-hosted builder. It checks the exact content of the checksum list before staging files. Changes to the README after release cannot silently create a different wheel for the same version.
+- A failed lookup, missing asset, provenance error or digest mismatch stops the manual run. Check the tag, workflow run and attached files. Never replace an existing public release just to change metadata. Prepare a new version for a correction.
+- If a successful lookup finds no release for that version, the workflow builds from the checkout. A future build may have different timestamps or inputs. To keep GitHub and PyPI bytes identical, publish the verified GitHub release first and preview it again.
+
+The production job remains separate. It requires an explicit publish request on the upstream main branch, the `pypi` environment and a configured [PyPI Trusted Publisher](https://docs.pypi.org/trusted-publishers/using-a-publisher/). A successful preview verifies the inputs only. It does not test PyPI permissions or upload packages.
+
+Run `python -m unittest discover -s ci` with Python 3.11+ for the offline release-selection and documentation tests. The public CLI continues to support Python 3.10.

@@ -19,6 +19,8 @@ The [release trial form](https://github.com/miriyaladhanwinn/wheelwitness/issues
 
 ## Verify a release
 
+The [PyPI upload for 0.1.4](https://github.com/miriyaladhanwinn/wheelwitness/actions/runs/49264629528) reused the attested GitHub files. Both [PyPI downloads](https://pypi.org/project/wheelwitness/0.1.4/#files) were checked against the release manifest. To verify your copy, keep it in a separate folder and run `sha256sum --check /path/to/SHA256SUMS` there after verifying the GitHub manifest below.
+
 The [v0.1.4 release](https://github.com/miriyaladhanwinn/wheelwitness/releases/tag/v0.1.4) was built on [this workflow run](https://github.com/miriyaladhanwinn/wheelwitness/actions/runs/49092672442) from [the tagged source](https://github.com/miriyaladhanwinn/wheelwitness/tree/v0.1.4). In a new empty directory with the GitHub CLI authenticated, verify all three attached artifacts against the expected source commit. Use the packaged source distribution for these checks. The source snapshots generated automatically by GitHub are different archives.
 
 ```sh

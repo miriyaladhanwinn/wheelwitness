@@ -12,6 +12,8 @@ The build bundles [the shared file selector](../demo/pypi_manifest.py) and [its 
 
 ## Rebuild the site
 
+The [typing marker guide](https://miriyaladhanwinn.github.io/wheelwitness/py-typed.html) uses only published wheels. The [replay workflow](../.github/workflows/replay.yml) checks that the installed path passes and the source path fails for the documented reason. If you add another guide, include its canonical URL in [the sitemap](public/sitemap.xml) and exercise the public link at mobile width in [the browser test](smoke.mjs).
+
 From the repository root with Python 3.14, use a new output directory.
 
 ```sh
@@ -42,7 +44,7 @@ npm ci --prefix web --ignore-scripts --no-audit --no-fund
 node web/smoke.mjs http://127.0.0.1:8000/ matrix-demo
 ```
 
-The [Pages workflow](../.github/workflows/pages.yml) checks the engine against CPython, then exercises the UI in Chrome. PyPI requests use synthetic responses in both suites. The tests check for requests before consent, invalid hashes, oversized downloads, tag filtering and stale results. Pass `_site` as a third argument to `web/smoke.mjs` to generate the three social preview screenshots from public examples as CI does. Only the main branch in the upstream repository can publish. Pull requests and forks can test changes without deploying them.
+The [Pages workflow](../.github/workflows/pages.yml) checks the engine against CPython, then exercises the UI in Chrome. PyPI requests use synthetic responses in both suites. The tests check for requests before consent, invalid hashes, oversized downloads, tag filtering and stale results. Pass `_site` as a third argument to `web/smoke.mjs` to generate the four social preview screenshots from public examples as CI does. Only the main branch in the upstream repository can publish. Pull requests and forks can test changes without deploying them.
 
 ## Refresh case studies
 

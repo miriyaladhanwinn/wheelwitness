@@ -543,6 +543,30 @@ small {
 .fine {
   margin: 12px 0;
 }
+.install-line {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 14px;
+  padding: 19px 22px;
+  margin: 28px 0 0;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: white;
+  font-size: 14px;
+}
+.install-line span {
+  margin-left: 9px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.install-line code {
+  padding: 7px 12px;
+  background: #eef4ff;
+  border-radius: 6px;
+  color: #153a6a;
+}
 footer.wrap {
   margin-top: 42px;
   padding: 23px 0 32px;

@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="referrer" content="no-referrer" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'"
+    />
+    <title>Did py.typed make it into your Python wheel? · WheelWitness</title>
+    <meta
+      name="description"
+      content="Check a built wheel for py.typed, compare two published releases and catch a missing typing marker in CI. Includes a standard-library check and a live example."
+    />
+    <link
+      rel="canonical"
+      href="https://miriyaladhanwinn.github.io/wheelwitness/py-typed.html"
+    />
+    <meta
+      property="og:title"
+      content="Did py.typed make it into your Python wheel?"
+    />
+    <meta property="og:type" content="article" />
+    <meta
+      property="og:description"
+      content="See how a single path changes the result. Try two real wheels in a browser or follow along locally with pip."
+    />
+    <meta
+      property="og:url"
+      content="https://miriyaladhanwinn.github.io/wheelwitness/py-typed.html"
+    />
+    <meta
+      property="og:image"
+      content="https://miriyaladhanwinn.github.io/wheelwitness/py-typed.png"
+    />
+    <meta
+      property="og:image:alt"
+      content="For the same Python wheel the source path fails and the installed path passes."
+    />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" href="./mark.svg" />
+    <link rel="stylesheet" href="./app.css" />
+    <link rel="stylesheet" href="./guide.css" />
+  </head>
+  <body>
+    <header>
+      <div class="wrap bar">
+        <a class="brand" href="./"
+          ><img width="32" height="32" src="./mark.svg" alt="" />WheelWitness</a
+        >
+        <nav aria-label="Project">
+          <a
+            class="guide"
+            href="https://github.com/miriyaladhanwinn/wheelwitness"
+            >GitHub</a
+          >
+          <a class="install" href="./#local">My wheels</a>
+        </nav>
+      </div>
+    </header>
+    <main class="wrap">
+      <article class="lesson">
+        <p class="eyebrow">Python packaging &nbsp; / &nbsp; Type checking</p>
+        <h1>Did py.typed make it into your Python wheel?</h1>
+        <p class="lead">
+          The type checker can see your source files. Your users get a wheel. To
+          check what ships, look for the marker at its installed path.
+        </p>
+        <figure>
+          <div class="change example-paths">
+            <div>
+              <span>Source path</span
+              ><code><mark>src/</mark>packaging/py.typed</code
+              ><strong>Absent from the wheel</strong>
+            </div>
+            <span aria-hidden="true">→</span>
+            <div>
+              <span>Installed path</span
+              ><code><mark>packaging/py.typed</mark></code
+              ><strong>Present in the wheel</strong>
+            </div>
+          </div>
+          <figcaption>
+            Two checks of the same packaging 26.0 wheel. The marker is empty and
+            still counts as a file.
+          </figcaption>
+        </figure>
+        <div class="links">
+          <a
+            class="primary"
+            href="./pypi.html#project=packaging&amp;before=25.0&amp;after=26.0&amp;path=packaging%2Fpy.typed"
+            >Try the real wheels →</a
+          >
+          <a href="#terminal">Run locally</a>
+        </div>
+
+        <h2>Start with the archive</h2>
+        <p>
+          For a regular package that ships inline types, the
+          <a href="https://typing.python.org/en/latest/spec/distributing.html"
+            >Python typing specification</a
+          >
+          uses <code>py.typed</code> to tell type checkers to use the bundled
+          information. If the file lives in
+          <code>src/acme/py.typed</code> during development, a typical installed
+          path is <code>acme/py.typed</code>. Namespace packages and stub-only
+          distributions have different rules.
+        </p>
+        <p>
+          To inspect one wheel with the
+          <a
+            href="https://docs.python.org/3/library/zipfile.html#command-line-interface"
+            >standard library</a
+          >, run these commands in an empty folder with Python 3.10 or later.
+          The first line downloads a public wheel without installing it.
+        </p>
+        <pre><code>python -m pip download --no-deps --only-binary=:all: packaging==26.0 -d candidate
+python -m zipfile -l candidate/packaging-26.0-py3-none-any.whl</code></pre>
+        <p>
+          Look for <code>packaging/py.typed</code> in the list. This wheel
+          stores it at the archive root under the package directory. A wheel can
+          also put files under
+          <a
+            href="https://packaging.python.org/en/latest/specifications/binary-distribution-format/"
+            >a .data installation scheme</a
+          >, so a raw ZIP path and an installed path can differ.
+        </p>
+
+        <h2 id="terminal">Check every candidate wheel</h2>
+        <p>
+          In the same folder, use a virtual environment. Install
+          <a href="https://pypi.org/project/wheelwitness/"
+            >WheelWitness from PyPI</a
+          >
+          and download the baseline. The last line runs offline.
+        </p>
+        <pre><code>python -m pip install wheelwitness
+python -m pip download --no-deps --only-binary=:all: packaging==25.0 -d previous
+wheelwitness --matrix previous candidate --require-path packaging/py.typed --quiet</code></pre>
+        <p>
+          Expect <strong>PASS</strong> with exit 0. Now try the source path.
+          This deliberate mistake should give
+          <strong>required-path-missing</strong> and exit 1.
+        </p>
+        <pre><code>wheelwitness --matrix previous candidate --require-path src/packaging/py.typed --quiet</code></pre>
+        <p>
+          The examples use universal wheels. For a project with
+          platform-specific builds, stage all your wheels for each release. A
+          normal pip download on one machine can miss builds for other
+          platforms.
+        </p>
+
+        <h2>Choose the rule that matches the failure</h2>
+        <table>
+          <caption>
+            What the release comparison can establish
+          </caption>
+          <thead>
+            <tr>
+              <th scope="col">Question</th>
+              <th scope="col">Check</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <th scope="row">Did a marker disappear?</th>
+              <td>
+                A matched pair with a lost marker produces
+                <code>typing-marker-removed</code>.
+              </td>
+            </tr>
+            <tr>
+              <th scope="row">What if neither release shipped it?</th>
+              <td>
+                Use <code>--require-path</code> to check every candidate,
+                including builds with no prior match.
+                <a
+                  href="./pypi.html#project=threewtoolkit&amp;before=3.3.0&amp;after=3.4.0&amp;path=ThreeWToolkit%2Freports%2Fhtml%2Freport_template.html"
+                  >Try the same rule on a missing template</a
+                >.
+              </td>
+            </tr>
+            <tr>
+              <th scope="row">Does the marker guarantee useful types?</th>
+              <td>
+                No.
+                <a href="./#mlx"
+                  >One MLX wheel kept the marker but lost eight stubs</a
+                >. Run a consumer type check against an installed build as well.
+              </td>
+            </tr>
+          </tbody>
+        </table>
+        <aside>
+          <h2>Keep the check in your release job</h2>
+          <p>
+            Open <a href="./pypi.html">the public comparison</a>, enter your own
+            releases and choose <strong>Require a file or platform</strong>.
+            Select <strong>Preview tags</strong>, then
+            <strong>Check wheel contents</strong>. The result offers a
+            report-only
+            <a
+              href="https://github.com/miriyaladhanwinn/wheelwitness#github-actions"
+              >GitHub Actions step</a
+            >
+            for your next build.
+          </p>
+          <p>
+            If a rule caught a real omission or raised a false alarm,
+            <a
+              href="https://github.com/miriyaladhanwinn/wheelwitness/issues/new?template=release_trial.md"
+              >describe what happened</a
+            >. Omit private paths and package details.
+          </p>
+        </aside>
+      </article>
+    </main>
+    <footer class="wrap">
+      <span>WheelWitness · MIT</span>
+      <div>
+        <a href="./wheel-tags.html">Wheel tag guide</a
+        ><a href="./">Explore examples</a
+        ><a href="./about.html">Privacy &amp; licenses</a>
+      </div>
+    </footer>
+  </body>
+</html>

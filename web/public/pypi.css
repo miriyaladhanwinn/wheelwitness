@@ -45,8 +45,17 @@ form .options input,
   padding: 11px 12px;
   background: #fcfdff;
 }
-#filter {
+#filter,
+#policyFields {
   margin: 20px 0;
+}
+#policyFields .options {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin-top: 12px;
+}
+#policyFields label {
+  color: var(--muted);
+  min-width: 0;
 }
 #filter label {
   display: block;
@@ -67,6 +76,7 @@ summary {
   font-weight: 600;
 }
 #tagNote,
+#policyNote,
 #shareStatus {
   color: var(--blue);
 }
@@ -101,6 +111,7 @@ form .actions,
 }
 #scope,
 #note,
+#ciScope,
 #shareStatus {
   font-size: 14px;
   margin-top: 7px;
@@ -174,6 +185,14 @@ form .actions,
   font-size: 14px;
   margin-right: 12px;
 }
+#ci {
+  padding: 16px;
+  background: #f7faff;
+  margin-bottom: 14px;
+}
+#ciScope {
+  margin: 12px 0 6px;
+}
 .steps {
   align-items: start;
   gap: 40px;
@@ -196,6 +215,12 @@ form .actions,
   display: inline;
 }
 @media (max-width: 680px) {
+  #policyFields .options {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  #policyFields .options label:first-child {
+    grid-column: auto;
+  }
   .panel {
     padding: 18px 16px;
   }

@@ -24,6 +24,10 @@ export async function checkTrial(py, evaluate, url, before, after) {
   const { initTrial, lookup, inspect } = await import(
     new URL("trial.mjs", url)
   );
+  const { fieldsFromLink, trialLink } = await import(
+    new URL("trial-link.mjs", url)
+  );
+  const { publicActionStep } = await import(new URL("action.mjs", url));
   const request = await initTrial(
     py,
     await readFile(new URL("runtime/trial.zip", url)),
@@ -64,9 +68,24 @@ export async function checkTrial(py, evaluate, url, before, after) {
       { after: "1" },
       { before: "latest" },
       { tag: "py2.py3-none-any" },
+      { path: "demo/../py.typed" },
+      { path: "demo/" },
+      { path: "demo/\nfile" },
+      { path: "$" + "{{ github.ref }}" },
+      { path: "x".repeat(241) },
+      { requireTag: "invalid" },
+      { tag: "py3-none-any", requireTag: "cp312-cp312-win_amd64" },
     ])
       await assert.rejects(lookup(request, { ...inputs, ...invalid }));
     assert.deepEqual(requests, []);
+    assert.equal(fieldsFromLink(""), null);
+    for (const invalid of [
+      "&path=a%0Ab",
+      "&tag=one&tag=two",
+      "&requireTags=misspelled",
+      "&path=%20file",
+    ])
+      assert.throws(() => fieldsFromLink("#project=demo" + invalid), /trial/);
     const preview = await lookup(request, inputs);
     assert.deepEqual(requests, [previous, candidate]);
     assert.equal(preview.count, 3);
@@ -76,6 +95,16 @@ export async function checkTrial(py, evaluate, url, before, after) {
       "cp314-cp314t-manylinux_2_28_aarch64",
     ]);
     assert.deepEqual(preview.added, []);
+    assert.deepEqual(preview.policy, { required: [], tags: [] });
+    const base = "https://example.org/tools/pypi.html?irrelevant=1#previous";
+    assert.equal(
+      trialLink(preview, base).href,
+      "https://example.org/tools/pypi.html#project=demo&before=1.0&after=1.1",
+    );
+    assert.doesNotMatch(
+      publicActionStep(preview),
+      /required-|pypi-tag|matrix:/,
+    );
     assert.deepEqual(preview.manifest.previous.skipped, {
       other_tags: 0,
       yanked: 1,
@@ -95,6 +124,53 @@ export async function checkTrial(py, evaluate, url, before, after) {
     assert.equal(result.gate, "fail");
     assert.ok(result.findings.some((f) => f.rule === "entry-point-removed"));
     assert.deepEqual(requests.slice(-2), [a.url, b.url]);
+    const path = "demo/a & b+#.json";
+    const checked = await lookup(request, {
+      ...inputs,
+      tag: "PY3-none-any",
+      path,
+      requireTag: "PY3-none-any",
+    });
+    assert.deepEqual(checked.manifest, filtered.manifest);
+    const link = trialLink(checked, base);
+    assert.deepEqual(fieldsFromLink(link.hash), [
+      "demo",
+      "1.0",
+      "1.1",
+      "py3-none-any",
+      path,
+      "py3-none-any",
+    ]);
+    const step = publicActionStep(checked);
+    assert.match(step, /wheelwitness@[0-9a-f]{40}\n/);
+    assert.match(step, /pypi-baseline: "demo==1\.1"/);
+    assert.ok(step.includes('pypi-tag: "py3-none-any"'));
+    assert.ok(step.includes('candidate: "dist"'));
+    assert.ok(step.includes('report-only: "true"'));
+    assert.ok(step.includes("required-paths: |-\n      " + path));
+    assert.ok(step.includes("required-tags: |-\n      py3-none-any"));
+    assert.ok(!step.includes(before.name));
+    const missing = await inspect(py, evaluate, checked, () => {});
+    assert.ok(
+      missing.findings.some(
+        (f) =>
+          f.rule === "required-path-missing" && f.subject.endsWith("::" + path),
+      ),
+    );
+    assert.ok(!missing.findings.some((f) => f.rule === "required-tag-missing"));
+    const required = await lookup(request, {
+      ...inputs,
+      requireTag: "cp312-cp312-win_amd64",
+    });
+    assert.ok(!required.added.length && required.policy.tags.length === 1);
+    assert.throws(
+      () =>
+        publicActionStep({
+          ...checked,
+          policy: { required: ["$" + "{{ github.ref }}"], tags: [] },
+        }),
+      /exported/,
+    );
 
     for (const bytes of [
       Buffer.from([1]),

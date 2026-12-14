@@ -99,8 +99,8 @@ export async function inspect(py, evaluate, preview, progress) {
   const config = {
     matrix: true,
     targets: [],
-    required: [],
-    tags: [],
+    required: preview.policy.required,
+    tags: preview.policy.tags,
     strict: false,
     baseline: [],
     candidate: [],

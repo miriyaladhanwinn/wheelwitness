@@ -223,8 +223,23 @@ try {
   await page.locator('[data-pick="mlx"]').click();
   assert.equal(await el("tag").inputValue(), "cp312-cp312-macosx_15_0_arm64");
   await noOverflow();
-  await page.goto(base + "pypi.html#project=demo&before=1.0&after=1.1");
-  await page.locator('[data-pick="mlx"][aria-pressed="false"]').waitFor();
+  await page.locator('[data-pick="template"]').click();
+  assert.equal(await el("tag").inputValue(), "");
+  assert.match(await el("path").inputValue(), /report_template\.html$/);
+  await noOverflow();
+  const comparison = base + "pypi.html#project=demo&before=1.0&after=1.1";
+  await page.goto(comparison + "&path=" + "z".repeat(241));
+  await expectText(
+    "progress",
+    "A trial link field is too long. Enter the public inputs again.",
+  );
+  assert.equal(await el("project").inputValue(), "");
+  const shared =
+    comparison + "&path=demo%2Fmissing.txt&requireTag=cp312-cp312-win_amd64";
+  await page.goto(shared);
+  await el("path").waitFor({ state: "visible" });
+  assert.equal(await el("path").inputValue(), "demo/missing.txt");
+  assert.equal(await el("requireTag").inputValue(), "cp312-cp312-win_amd64");
   assert.equal(await el("project").inputValue(), "demo");
   assert.deepEqual(pypiRequests, []);
   await click("preview");
@@ -242,6 +257,8 @@ try {
     await readFile(await (await manifestEvent).path(), "utf8"),
   );
   assert.equal(manifest.project, "demo");
+  assert.ok(!JSON.stringify(manifest).includes("missing.txt"));
+  assert.match(await el("scope").innerText(), /demo\/missing\.txt/);
   assert.equal(
     manifest.previous.files[0].filename,
     "demo-1.0-py3-none-any.whl",
@@ -250,13 +267,43 @@ try {
   await completed();
   assert.match(await el("verdict").innerText(), /Blocked/);
   assert.match(await el("findings").innerText(), /entry-point-removed/);
+  assert.match(await el("findings").innerText(), /required-path-missing/);
+  assert.match(await el("findings").innerText(), /required-tag-missing/);
+  await page.locator("#ci summary").click();
+  const action = await el("snippet").innerText();
+  assert.match(action, /pypi-baseline: "demo==1\.1"/);
+  assert.match(action, /demo\/missing\.txt/);
+  assert.match(action, /cp312-cp312-win_amd64/);
+  await noOverflow();
+  await context.grantPermissions(["clipboard-read", "clipboard-write"], {
+    origin: new URL(base).origin,
+  });
+  await click("share");
+  await expectText(
+    "shareStatus",
+    "Copied a link to these inputs. Opening it does not contact PyPI.",
+  );
+  assert.equal(
+    await page.evaluate(() => navigator.clipboard.readText()),
+    shared,
+  );
+  await click("copyStep");
+  await expectText("copied", "Action step copied.");
+  assert.equal(
+    (await page.evaluate(() => navigator.clipboard.readText())).trim(),
+    action.trim(),
+  );
   assert.equal(pypiRequests.length, 4);
   await noOverflow();
   await el("after").fill("1.0");
+  assert.equal(await el("snippet").textContent(), "");
   assert.equal(await el("overview").isVisible(), false);
   assert.equal(await el("report").isVisible(), false);
   await click("preview");
   await expectText("progress", "Choose two different versions");
+  await page.locator('[data-pick="packaging"]').click();
+  assert.equal(await el("path").inputValue(), "");
+  assert.equal(await el("requireTag").inputValue(), "");
   assert.equal(pypiRequests.length, 4);
   assert.deepEqual(errors, []);
   console.log(

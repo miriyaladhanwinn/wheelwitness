@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Compare a directory of new wheels to an exact public release using the [GitHub Action](https://github.com/miriyaladhanwinn/wheelwitness#github-actions). The optional `pypi-tag` filter limits the baseline download. Local comparisons still work without a public release.
+- Require a file or platform in the public browser trial. [Check for a missing template](https://miriyaladhanwinn.github.io/wheelwitness/pypi.html#project=threewtoolkit&before=3.3.0&after=3.4.0&path=ThreeWToolkit%2Freports%2Fhtml%2Freport_template.html), share the inputs and copy a pinned report-only step for the next build.
+
 - [Preview the files for PyPI](https://github.com/miriyaladhanwinn/wheelwitness/blob/main/docs/maintenance.md#preview-files-for-pypi). Manual runs with an exact version now reuse the signed GitHub release when present and stop if verification fails.
 - [Preview two public PyPI releases](https://miriyaladhanwinn.github.io/wheelwitness/pypi.html) by filename tags. Check contents after confirming the download, save the manifest and share a link to the versions. The separate local file page stays offline with respect to PyPI.
 - Inspect matched wheel counts and added, removed and required tags in the browser. [Compare two five-wheel builds](https://miriyaladhanwinn.github.io/wheelwitness/wheel-tags.html) that target different CPython 3.14 ABIs.

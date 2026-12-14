@@ -4,6 +4,8 @@
 
 ## Public PyPI trial
 
+The [missing template trial](https://miriyaladhanwinn.github.io/wheelwitness/pypi.html#project=threewtoolkit&before=3.3.0&after=3.4.0&path=ThreeWToolkit%2Freports%2Fhtml%2Freport_template.html) sets an explicit required file. The optional `path` and `requireTag` fragment fields are checked before any requests to PyPI. Requirements stay out of the file manifest and the network requests. The browser sends the validated requirements to the released CLI during inspection. The pinned Action step compares the selected public candidate to the next build in `dist/`. A filter restricts only the public baseline in the Action. Generated steps use project, version and explicit user inputs, with no values from inside the archives.
+
 The [public release page](https://miriyaladhanwinn.github.io/wheelwitness/pypi.html) is separate from local file selection. Opening a link only populates public inputs. A preview fetches version-specific metadata from PyPI. Only a second click downloads wheels from files.pythonhosted.org. Requests omit credentials and referrers and reject redirects. Tag-only results come from filenames. The full check verifies every selected file against PyPI before running the released matrix checker.
 
 The build bundles [the shared file selector](../demo/pypi_manifest.py) and [its browser interface](pypi_bridge.py) in a separate archive. Only the public worker loads it. Keep public PyPI requests out of the local page and worker. The two paths deliberately share the checker and comparison limits. Use the [trial guide](../demo/pypi-trial.md) to check a real package.

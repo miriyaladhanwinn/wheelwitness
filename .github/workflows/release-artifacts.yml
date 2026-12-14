@@ -57,7 +57,7 @@ jobs:
             (cd dist && sha256sum -- *.whl *.tar.gz > SHA256SUMS)
             echo "Built new distributions from this checkout." >> "$GITHUB_STEP_SUMMARY"
           fi
-          python -m twine check --strict dist/*
+          python -m twine check --strict dist/*.whl dist/*.tar.gz
           (cd dist && sha256sum --check SHA256SUMS)
           sed 's/^/    /' dist/SHA256SUMS >> "$GITHUB_STEP_SUMMARY"
       - name: Smoke-test the installed wheel

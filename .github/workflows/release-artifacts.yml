@@ -1,0 +1,98 @@
+name: Build release artifacts
+on:
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Upload the verified distributions to production PyPI
+        type: boolean
+        default: false
+      version:
+        description: Expected package version (required when publishing)
+        type: string
+        default: ""
+  push:
+    branches: [main, ci/release-artifacts]
+    paths:
+      - ".github/workflows/release-artifacts.yml"
+      - "pyproject.toml"
+      - "src/**"
+      - "README.md"
+      - "LICENSE"
+      - "MANIFEST.in"
+      - "demo/make_wheels.py"
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Build and inspect distributions
+        run: |
+          python -m pip install build twine
+          python -m build
+          python -m twine check --strict dist/*
+          (cd dist && sha256sum -- *.whl *.tar.gz > SHA256SUMS && sha256sum -c SHA256SUMS)
+      - name: Confirm the requested release version
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.publish }}
+        env:
+          EXPECTED_VERSION: ${{ inputs.version }}
+        run: |
+          python - <<'PY'
+          import os
+          import tomllib
+          from pathlib import Path
+          project = tomllib.loads(Path("pyproject.toml").read_text(encoding="utf-8"))["project"]
+          if project["name"] != "wheelwitness" or project["version"] != os.environ["EXPECTED_VERSION"]:
+              raise SystemExit("Expected wheelwitness and an exact version matching pyproject.toml.")
+          PY
+      - name: Smoke-test the installed wheel
+        shell: bash
+        run: |
+          python -m venv "$RUNNER_TEMP/wheelwitness-smoke"
+          venv="$RUNNER_TEMP/wheelwitness-smoke/bin"
+          "$venv/python" -m pip install dist/*.whl
+          expected="$("$venv/python" -c 'from importlib.metadata import version; print(version("wheelwitness"))')"
+          test "$("$venv/wheelwitness" --version)" = "$expected"
+          python demo/make_wheels.py "$RUNNER_TEMP/ww-demo"
+          cd "$RUNNER_TEMP"
+          status=0
+          "$venv/wheelwitness" ww-demo/demo-1.0-py3-none-any.whl ww-demo/demo-1.1-py3-none-any.whl --format json --output wheelwitness-report.json || status=$?
+          test "$status" -eq 1
+          "$venv/python" -c 'import json; from pathlib import Path; report = json.loads(Path("wheelwitness-report.json").read_text()); assert report["gate"] == "fail"; assert any(f["rule"] == "entry-point-removed" for f in report["findings"])'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wheelwitness-distributions
+          path: dist/
+          if-no-files-found: error
+          retention-days: 14
+  publish:
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.publish && github.ref == 'refs/heads/main' && github.repository == 'miriyaladhanwinn/wheelwitness' }}
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: pypi
+      url: https://pypi.org/project/wheelwitness/
+    permissions:
+      id-token: write
+    concurrency:
+      group: wheelwitness-production-pypi
+      cancel-in-progress: false
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: wheelwitness-distributions
+          path: dist/
+      - name: Verify staged distributions
+        working-directory: dist
+        run: |
+          sha256sum -c SHA256SUMS
+          rm SHA256SUMS
+      - uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3

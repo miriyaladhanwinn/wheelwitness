@@ -19,15 +19,15 @@ The [release trial form](https://github.com/miriyaladhanwinn/wheelwitness/issues
 
 ## Verify a release
 
-The [PyPI upload for 0.1.4](https://github.com/miriyaladhanwinn/wheelwitness/actions/runs/49264629528) reused the attested GitHub files. Both [PyPI downloads](https://pypi.org/project/wheelwitness/0.1.4/#files) were checked against the release manifest. To verify your copy, keep it in a separate folder and run `sha256sum --check /path/to/SHA256SUMS` there after verifying the GitHub manifest below.
+The [PyPI upload for 0.1.5](https://github.com/miriyaladhanwinn/wheelwitness/actions/runs/49278607004) reused the attested GitHub files. Both [PyPI downloads](https://pypi.org/project/wheelwitness/0.1.5/#files) were checked against the release manifest. To verify your copy, keep it in a separate folder and run `sha256sum --check /path/to/SHA256SUMS` there after verifying the GitHub manifest below.
 
-The [v0.1.4 release](https://github.com/miriyaladhanwinn/wheelwitness/releases/tag/v0.1.4) was built on [this workflow run](https://github.com/miriyaladhanwinn/wheelwitness/actions/runs/49092672442) from [the tagged source](https://github.com/miriyaladhanwinn/wheelwitness/tree/v0.1.4). In a new empty directory with the GitHub CLI authenticated, verify all three attached artifacts against the expected source commit. Use the packaged source distribution for these checks. The source snapshots generated automatically by GitHub are different archives.
+The [v0.1.5 release](https://github.com/miriyaladhanwinn/wheelwitness/releases/tag/v0.1.5) was built on [this workflow run](https://github.com/miriyaladhanwinn/wheelwitness/actions/runs/49277782879) from [the tagged source](https://github.com/miriyaladhanwinn/wheelwitness/tree/v0.1.5). In a new empty directory with the GitHub CLI authenticated, verify all three attached artifacts against the expected source commit. Use the packaged source distribution for these checks. The source snapshots generated automatically by GitHub are different archives.
 
 ```sh
-gh release download v0.1.4 --repo miriyaladhanwinn/wheelwitness
-for file in SHA256SUMS wheelwitness-0.1.4-py3-none-any.whl wheelwitness-0.1.4.tar.gz; do
+gh release download v0.1.5 --repo miriyaladhanwinn/wheelwitness
+for file in SHA256SUMS wheelwitness-0.1.5-py3-none-any.whl wheelwitness-0.1.5.tar.gz; do
   gh attestation verify "$file" --repo miriyaladhanwinn/wheelwitness \
-    --source-digest 0bdeba27f4867b4136ef94b0734d1fe94cf7a022 --deny-self-hosted-runners || exit 1
+    --source-digest 68ca2ff9211f536dc1891ea559a1c7f4e6e9b1c9 --deny-self-hosted-runners || exit 1
 done
 sha256sum --check SHA256SUMS
 ```
@@ -36,7 +36,7 @@ For a future release, update the package version and changelog together. Review 
 
 ## Preview files for PyPI
 
-The [release artifact workflow](../.github/workflows/release-artifacts.yml) has a manual preview. Enter the exact version in `pyproject.toml` and leave **publish** unchecked. For example, use `0.1.4` without a leading `v`. Open the summary and compare the two SHA-256 values with the GitHub release. The run retains `wheelwitness-distributions` for 14 days. A push or a preview without a version builds the checkout.
+The [release artifact workflow](../.github/workflows/release-artifacts.yml) has a manual preview. Enter the exact version in `pyproject.toml` and leave **publish** unchecked. For example, use `0.1.5` without a leading `v`. Open the summary and compare the two SHA-256 values with the GitHub release. The run retains `wheelwitness-distributions` for 14 days. A push or a preview without a version builds the checkout.
 
 - If a matching `v<version>` release exists, the [selector](../ci/release_files.py) downloads the three attached files. It verifies all three attestations against the tag commit, main branch, signing workflow and GitHub-hosted builder. It checks the exact content of the checksum list before staging files. Changes to the README after release cannot silently create a different wheel for the same version.
 - A failed lookup, missing asset, provenance error or digest mismatch stops the manual run. Check the tag, workflow run and attached files. Never replace an existing public release just to change metadata. Prepare a new version for a correction.

@@ -149,6 +149,12 @@ export async function checkTrial(py, evaluate, url, before, after) {
     assert.ok(step.includes('report-only: "true"'));
     assert.ok(step.includes("required-paths: |-\n      " + path));
     assert.ok(step.includes("required-tags: |-\n      py3-none-any"));
+    const shared = publicActionStep(checked, true);
+    assert.ok(shared.includes('pypi-baseline: "demo==1.1"'));
+    assert.ok(shared.includes('pypi-tag: "py3-none-any"'));
+    assert.ok(shared.includes('config: "pyproject.toml"'));
+    assert.ok(shared.includes('report-only: "true"'));
+    assert.doesNotMatch(shared, /required-paths|required-tags/);
     assert.ok(!step.includes(before.name));
     const missing = await inspect(py, evaluate, checked, () => {});
     assert.ok(

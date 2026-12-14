@@ -124,6 +124,13 @@ try {
     await el("snippet").innerText(),
     /previous\/demo-1.0-py3-none-any.whl/,
   );
+  await el("useConfig").check();
+  assert.equal(
+    await el("toml").textContent(),
+    '[tool.wheelwitness]\npython-targets = ["3.10", "3.11"]\n',
+  );
+  assert.match(await el("snippet").innerText(), /config: "pyproject.toml"/);
+  assert.doesNotMatch(await el("snippet").innerText(), /python-targets/);
   await noOverflow();
   const download = page.waitForEvent("download");
   await click("save");
@@ -137,6 +144,8 @@ try {
   await click("clear");
   assert.equal(await el("report").isVisible(), false);
   assert.equal(await el("snippet").textContent(), "");
+  assert.equal(await el("toml").textContent(), "");
+  assert.equal(await el("useConfig").isChecked(), false);
   const choose = async (id, dir) => {
     const root = resolve(matrix, dir);
     await el(id).setInputFiles(
@@ -314,10 +323,31 @@ try {
     (await page.evaluate(() => navigator.clipboard.readText())).trim(),
     action.trim(),
   );
+  await el("useConfig").check();
+  const toml = await el("toml").textContent();
+  assert.equal(
+    toml,
+    '[tool.wheelwitness]\nrequired-paths = ["demo/missing.txt"]\nrequired-tags = ["cp312-cp312-win_amd64"]\n',
+  );
+  assert.equal(await el("copied").textContent(), "");
+  const fromFile = await el("snippet").innerText();
+  assert.match(fromFile, /config: "pyproject.toml"/);
+  assert.match(fromFile, /pypi-baseline: "demo==1\.1"/);
+  assert.doesNotMatch(fromFile, /required-paths|required-tags/);
+  await click("copyPolicy");
+  await expectText("policyCopied", "Policy copied.");
+  assert.equal(await page.evaluate(() => navigator.clipboard.readText()), toml);
+  await noOverflow();
+  await el("useConfig").uncheck();
+  assert.equal(await el("snippet").innerText(), action);
+  assert.equal(await el("policyCopied").textContent(), "");
+  await el("useConfig").check();
   assert.equal(pypiRequests.length, 4);
   await noOverflow();
   await el("after").fill("1.0");
   assert.equal(await el("snippet").textContent(), "");
+  assert.equal(await el("toml").textContent(), "");
+  assert.equal(await el("useConfig").isChecked(), false);
   assert.equal(await el("overview").isVisible(), false);
   assert.equal(await el("report").isVisible(), false);
   await click("preview");

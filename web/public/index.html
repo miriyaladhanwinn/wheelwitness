@@ -76,8 +76,8 @@
         <a class="brand" href="./"
           ><img width="32" height="32" src="./mark.svg" alt="" />WheelWitness</a
         >
-        <a class="version" href="https://pypi.org/project/wheelwitness/0.1.4/"
-          >v0.1.4</a
+        <a class="version" href="https://pypi.org/project/wheelwitness/0.1.5/"
+          >v0.1.5</a
         >
         <nav aria-label="Project">
           <a
@@ -251,6 +251,31 @@
             filenames for each release. The snippet includes your policy and may
             include filenames. Review it before sharing.
           </p>
+          <label id="configChoice" class="check" hidden>
+            <input
+              type="checkbox"
+              id="useConfig"
+              aria-controls="sharedPolicy snippet"
+            />
+            Keep these checks in pyproject.toml
+          </label>
+          <div id="sharedPolicy" hidden>
+            <p class="fine">
+              Add this table to <code>pyproject.toml</code> or merge it with
+              your existing settings. Use
+              <code>--config pyproject.toml</code> locally. Check out the file
+              before running the Action.
+            </p>
+            <pre><code id="toml"></code></pre>
+            <div class="actions">
+              <button id="copyPolicy" class="clear">Copy policy</button>
+              <a
+                href="https://github.com/miriyaladhanwinn/wheelwitness/blob/main/docs/configuration.md"
+                >Configuration guide</a
+              >
+              <span id="policyCopied" role="status"></span>
+            </div>
+          </div>
           <pre><code id="snippet"></code></pre>
           <div class="actions">
             <button id="copyStep" class="primary">Copy step</button>

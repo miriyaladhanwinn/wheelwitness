@@ -1,5 +1,6 @@
 import { argumentsFor } from "./engine.mjs";
 import { actionStep } from "./action.mjs";
+import { clearStep, offerStep } from "./step-panel.mjs";
 
 const byId = (id) => document.getElementById(id);
 const element = (tag, text, style) => {
@@ -78,10 +79,7 @@ function invalidate() {
   byId("rows").replaceChildren();
   byId("searchBox").value = "";
   byId("title").textContent = "";
-  byId("ci").hidden = true;
-  byId("ci").open = false;
-  byId("snippet").textContent = "";
-  byId("copied").textContent = "";
+  clearStep();
   byId("spoken").textContent = "";
   byId("coverage").hidden = true;
   byId("coverage").open = false;
@@ -244,7 +242,7 @@ function show(report, info = null, version = 0) {
     byId("story").href =
       route === "autobahn"
         ? "./wheel-tags.html"
-        : "https://github.com/miriyaladhanwinn/wheelwitness/blob/v0.1.4/demo/" +
+        : "https://github.com/miriyaladhanwinn/wheelwitness/blob/v0.1.5/demo/" +
           info.doc +
           ".md";
   }
@@ -277,26 +275,6 @@ function show(report, info = null, version = 0) {
     " warnings.";
   if (local) document.querySelector(".summary").focus();
 }
-
-function offerStep(config) {
-  byId("ci").hidden = false;
-  try {
-    byId("snippet").textContent = actionStep(config);
-    byId("copyStep").hidden = false;
-  } catch (error) {
-    byId("snippet").textContent = error.message;
-    byId("copyStep").hidden = true;
-  }
-}
-
-byId("copyStep").onclick = async () => {
-  try {
-    await navigator.clipboard.writeText(byId("snippet").textContent);
-    byId("copied").textContent = "Step copied.";
-  } catch {
-    byId("copied").textContent = "Select the snippet and copy it manually.";
-  }
-};
 
 function navigate() {
   invalidate();
@@ -454,7 +432,8 @@ function compare() {
       if (data.error) status(data.error, true);
       else {
         show(data.report);
-        if (data.report.gate !== "error") offerStep(config);
+        if (data.report.gate !== "error")
+          offerStep((file) => actionStep(config, file), config);
       }
     };
     job.onerror = () => {

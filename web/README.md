@@ -2,6 +2,8 @@
 
 [Explore an example](https://miriyaladhanwinn.github.io/wheelwitness/#mlx) or [compare local wheels](https://miriyaladhanwinn.github.io/wheelwitness/#local). The first view renders seven saved reports across four projects without downloading Python. The local tab runs the released Python CLI in a Web Worker, even for the synthetic sample. It also builds a report-only Action step from the selected filenames and policy.
 
+When a user specifies checks, the Actions panel also offers a [shared project policy](../docs/configuration.md#start-from-a-browser-check). Both pages use [the same exporter](public/action.mjs). Only explicit requirements, Python targets and strict mode belong in the TOML table. Changing a file or an input clears both snippets. The [runtime test](test.mjs) reads the exported table with the released CLI and compares its findings with the equivalent flags.
+
 ## Public PyPI trial
 
 The [missing template trial](https://miriyaladhanwinn.github.io/wheelwitness/pypi.html#project=threewtoolkit&before=3.3.0&after=3.4.0&path=ThreeWToolkit%2Freports%2Fhtml%2Freport_template.html) sets an explicit required file. The optional `path` and `requireTag` fragment fields are checked before any requests to PyPI. Requirements stay out of the file manifest and the network requests. The browser sends the validated requirements to the released CLI during inspection. The pinned Action step compares the selected public candidate to the next build in `dist/`. A filter restricts only the public baseline in the Action. Generated steps use project, version and explicit user inputs, with no values from inside the archives.
@@ -30,9 +32,9 @@ Only `_site/` is published. The site serves its own runtime and has no upload en
 Use Node 24 and the same release and dependency as the browser in a fresh virtual environment. The following commands assume a POSIX shell.
 
 ```sh
-cp _site/runtime/wheelwitness.zip wheelwitness-0.1.4-py3-none-any.whl
+cp _site/runtime/wheelwitness.zip wheelwitness-0.1.5-py3-none-any.whl
 cp _site/runtime/packaging.zip packaging-26.4-py3-none-any.whl
-python -m pip install --no-index ./wheelwitness-0.1.4-py3-none-any.whl ./packaging-26.4-py3-none-any.whl
+python -m pip install --no-index ./wheelwitness-0.1.5-py3-none-any.whl ./packaging-26.4-py3-none-any.whl
 python demo/make_matrix.py matrix-demo
 node web/test.mjs _site matrix-demo python
 ```

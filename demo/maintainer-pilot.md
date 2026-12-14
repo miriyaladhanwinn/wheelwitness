@@ -7,7 +7,7 @@ Start with a read-only, report-only check alongside your normal build and instal
 ```yaml
 - name: Check wheel release changes
   id: wheel-check
-  uses: miriyaladhanwinn/wheelwitness@f9cfb3724afe13d0629f255e92d3539c745ee7f4
+  uses: miriyaladhanwinn/wheelwitness@68ca2ff9211f536dc1891ea559a1c7f4e6e9b1c9
   with:
     baseline: dist/example-1.0-py3-none-any.whl
     candidate: dist/example-1.1-py3-none-any.whl
@@ -15,7 +15,7 @@ Start with a read-only, report-only check alongside your normal build and instal
     report-only: "true"
 ```
 
-The snippet pins the [revision tested on GitHub](https://github.com/miriyaladhanwinn/wheelwitness/actions/runs/49091789132). Replace the paths and Python targets with yours. If your users need a template, schema or configuration file, add `required-paths` under `with`.
+The snippet pins the [revision tested on GitHub](https://github.com/miriyaladhanwinn/wheelwitness/actions/runs/49277782879). Replace the paths and Python targets with yours. If your users need a template, schema or configuration file, add `required-paths` under `with`.
 
 ```yaml
 required-paths: |

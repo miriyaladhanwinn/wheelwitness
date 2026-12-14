@@ -12,7 +12,7 @@ const { loadPyodide } = await import(new URL("runtime/pyodide.mjs", url));
 const { initEngine, compareFiles, argumentsFor } = await import(
   new URL("engine.mjs", url)
 );
-const { actionStep } = await import(new URL("action.mjs", url));
+const { actionStep, projectPolicy } = await import(new URL("action.mjs", url));
 const py = await loadPyodide();
 const evaluate = await initEngine(py, (name) =>
   readFile(new URL("runtime/" + name + ".zip", url)),
@@ -137,13 +137,70 @@ assert.ok(
   ),
 );
 assert.ok(!multi.includes(before.name));
+const plain = { ...config, matrix: true, targets: [] };
+const explicit = {
+  ...plain,
+  targets: ["3.10", "3.11"],
+  required: ["demo/py.typed", 'demo/"café" # copy.txt', "demo/py.typed"],
+  tags: ["py3-none-any"],
+  strict: true,
+};
+const fileStep = actionStep(explicit, true);
+assert.match(fileStep, /config: "pyproject.toml"/);
+assert.match(fileStep, /matrix: "true"/);
+assert.match(fileStep, /report-only: "true"/);
+assert.doesNotMatch(fileStep, /required-|strict|python-targets/);
+const policy = projectPolicy(explicit);
+assert.equal(projectPolicy(plain), "");
+assert.equal(
+  projectPolicy({ ...plain, strict: true }),
+  "[tool.wheelwitness]\nstrict = true\n",
+);
+assert.equal(policy.match(/py\.typed/g).length, 1);
+assert.ok(!policy.includes(before.name));
+// Replay the exported table through the shipped CLI in the browser runtime.
+const path = "/inputs/pyproject.toml";
+py.FS.writeFile(path, policy);
+try {
+  const fromConfig = await compareFiles(
+    py,
+    (args) => evaluate(JSON.stringify(["--config", path, ...JSON.parse(args)])),
+    plain,
+  );
+  assert.equal(fromConfig.gate, "fail");
+  assert.ok(fromConfig.findings.some((f) => f.subject.includes('"café"')));
+  // The CLI attaches policy provenance only for runs that read a TOML file.
+  assert.deepEqual(fromConfig, {
+    ...(await compareFiles(py, evaluate, explicit)),
+    policy: { required_paths: [...new Set(explicit.required)], strict: true },
+  });
+} finally {
+  py.FS.unlink(path);
+}
+assert.throws(
+  () =>
+    projectPolicy({
+      ...config,
+      required: Array.from({ length: 1025 }, (_, i) => "demo/" + i),
+    }),
+  /1,024/,
+);
+assert.throws(
+  () => projectPolicy({ ...config, required: ["é".repeat(512 * 1024)] }),
+  /1 MiB/,
+);
 for (const unsafe of [
   "demo/\nfile",
   "demo/\u2028file",
+  "demo/\ud800file",
   "$" + "{{ github.ref }}",
 ]) {
   assert.throws(
     () => actionStep({ ...config, required: [unsafe] }),
+    /exported/,
+  );
+  assert.throws(
+    () => projectPolicy({ ...config, required: [unsafe] }),
     /exported/,
   );
 }

@@ -2,6 +2,13 @@
 
 Available in WheelWitness 0.1.5 and later. A maintainer can review the release requirements in the same pull request as a packaging change. Local checks and GitHub Actions can read the same file.
 
+## Start from a browser check
+
+1. [Open a typing marker check](https://miriyaladhanwinn.github.io/wheelwitness/pypi.html#project=packaging&before=25.0&after=26.0&path=packaging%2Fpy.typed). Preview the releases and check the wheel contents.
+2. Open **Check your next build with GitHub Actions** and select **Keep these checks in pyproject.toml**. This option appears when you set a requirement, Python target or strict mode. You can also use it after a [local comparison](https://miriyaladhanwinn.github.io/wheelwitness/#local).
+3. Copy the policy into your project. If you already use `[tool.wheelwitness]`, merge the settings into the existing table. Review every required path and tag before committing. The browser exports only the checks you chose. It never infers project requirements from a wheel.
+4. Copy the matching Action step after checkout and build. The step keeps the public baseline version or local filenames separate from the reusable policy. Update those inputs for your next release.
+
 ## Try it on two small wheels
 
 In an empty directory, use a virtual environment with Python 3.10 or later. Download two universal wheels. The packages being compared are never installed by WheelWitness.
@@ -54,7 +61,7 @@ In a job with read-only repository permissions, check out the reviewed policy an
 ```yaml
 - name: Check the wheel release policy
   id: wheels
-  uses: miriyaladhanwinn/wheelwitness@0570b19ebdbb8d1a59541a1126c239693daa010f
+  uses: miriyaladhanwinn/wheelwitness@68ca2ff9211f536dc1891ea559a1c7f4e6e9b1c9
   with:
     pypi-baseline: "packaging==25.0"
     candidate: dist

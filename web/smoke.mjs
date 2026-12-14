@@ -161,6 +161,27 @@ try {
   await expectText("decision", "Passed");
   await expectText("fails", "0");
   await noOverflow();
+  await page.locator('a[href="./py-typed.html"]').click();
+  await page
+    .getByRole("heading", {
+      name: "Did py.typed make it into your Python wheel?",
+    })
+    .waitFor();
+  await noOverflow();
+  if (output) {
+    await page.setViewportSize({ width: 1280, height: 720 });
+    await page.screenshot({
+      path: resolve(output, "py-typed.png"),
+      clip: { x: 0, y: 0, width: 1280, height: 640 },
+    });
+    await page.setViewportSize({ width: 360, height: 760 });
+  }
+  await page.getByRole("link", { name: "Try the real wheels" }).click();
+  await el("path").waitFor({ state: "visible" });
+  assert.equal(await el("project").inputValue(), "packaging");
+  assert.equal(await el("path").inputValue(), "packaging/py.typed");
+  assert.deepEqual(pypiRequests, []);
+  await noOverflow();
   await page.goto(base + "wheel-tags.html");
   await noOverflow();
   if (output) {

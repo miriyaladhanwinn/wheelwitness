@@ -1,6 +1,6 @@
 # WheelWitness
 
-[![Tests](https://github.com/miriyaladhanwinn/wheelwitness/actions/workflows/check.yml/badge.svg?branch=main)](https://github.com/miriyaladhanwinn/wheelwitness/actions/workflows/check.yml) [![Public wheel replays](https://github.com/miriyaladhanwinn/wheelwitness/actions/workflows/replay.yml/badge.svg?branch=main)](https://github.com/miriyaladhanwinn/wheelwitness/actions/workflows/replay.yml) [![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-blue.svg)](https://www.python.org/downloads/) [![MIT license](https://img.shields.io/badge/license-MIT-green.svg)](https://github.com/miriyaladhanwinn/wheelwitness/blob/main/LICENSE)
+[![PyPI version](https://img.shields.io/pypi/v/wheelwitness?color=2854d7)](https://pypi.org/project/wheelwitness/) [![Tests](https://github.com/miriyaladhanwinn/wheelwitness/actions/workflows/check.yml/badge.svg?branch=main)](https://github.com/miriyaladhanwinn/wheelwitness/actions/workflows/check.yml) [![Public wheel replays](https://github.com/miriyaladhanwinn/wheelwitness/actions/workflows/replay.yml/badge.svg?branch=main)](https://github.com/miriyaladhanwinn/wheelwitness/actions/workflows/replay.yml) [![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-blue.svg)](https://www.python.org/downloads/) [![MIT license](https://img.shields.io/badge/license-MIT-green.svg)](https://github.com/miriyaladhanwinn/wheelwitness/blob/main/LICENSE)
 
 **Catch a missing platform build, CLI command, type stub or data file before publishing a Python release.** WheelWitness compares two wheels or two directories of wheels. It reads local archives offline, without installing, importing, extracting or executing their contents.
 
@@ -39,14 +39,37 @@ WheelWitness ran these historical checks on public files. They demonstrate tool 
 
 ## Quick start
 
-Use Python 3.10+ in a virtual environment. Install the [v0.1.4 release](https://github.com/miriyaladhanwinn/wheelwitness/releases/tag/v0.1.4) to check your own wheels.
+Install from [PyPI](https://pypi.org/project/wheelwitness/) in a Python 3.10+ virtual environment.
 
 ```sh
-python -m pip install "https://github.com/miriyaladhanwinn/wheelwitness/releases/download/v0.1.4/wheelwitness-0.1.4-py3-none-any.whl#sha256=51c8008f752b34f1ddf88cefc0d78a58b6d13c821bc2acc97b4c062f9528812f"
+python -m pip install wheelwitness
 wheelwitness --version
 ```
 
-For the demo fixtures and public replays, use the checkout instead. The older `v0.1.3` tag predates matrix mode.
+**Try it without a checkout.** In an empty directory, download two small wheels and check that the candidate ships its typing marker. This example exits **0**.
+
+```sh
+python -m pip download --no-deps --only-binary=:all: packaging==25.0 -d previous
+python -m pip download --no-deps --only-binary=:all: packaging==26.0 -d candidate
+wheelwitness --matrix previous candidate --require-path packaging/py.typed --quiet
+```
+
+[Run this check in a browser](https://miriyaladhanwinn.github.io/wheelwitness/pypi.html#project=packaging&before=25.0&after=26.0&path=packaging%2Fpy.typed) or [see why the path matters](https://miriyaladhanwinn.github.io/wheelwitness/py-typed.html). The example uses one universal wheel per release. For platform-specific builds, a normal pip download picks a compatible wheel for one environment. Use all artifacts from your build or the [public baseline Action](#github-actions) to check the full matrix.
+
+For version-pinned installs use `python -m pip install wheelwitness==0.1.4`. The [PyPI files](https://pypi.org/project/wheelwitness/0.1.4/#files) match the [attested GitHub release](https://github.com/miriyaladhanwinn/wheelwitness/blob/main/docs/maintenance.md#verify-a-release).
+
+<details>
+<summary>Install the hash-pinned wheel directly from GitHub</summary>
+
+```sh
+python -m pip install "https://github.com/miriyaladhanwinn/wheelwitness/releases/download/v0.1.4/wheelwitness-0.1.4-py3-none-any.whl#sha256=51c8008f752b34f1ddf88cefc0d78a58b6d13c821bc2acc97b4c062f9528812f"
+```
+
+</details>
+
+### Run the examples from source
+
+For the demo fixtures and historical replays, use a checkout. The older `v0.1.3` tag predates matrix mode.
 
 ```sh
 git clone https://github.com/miriyaladhanwinn/wheelwitness.git

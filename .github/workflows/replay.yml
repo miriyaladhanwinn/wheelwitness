@@ -14,6 +14,7 @@ on:
       - "web/build.py"
       - "web/examples.py"
       - "web/public/examples.json"
+      - "web/public/py-typed.html"
       - "pyproject.toml"
       - "src/**"
   pull_request:
@@ -28,6 +29,7 @@ on:
       - "web/build.py"
       - "web/examples.py"
       - "web/public/examples.json"
+      - "web/public/py-typed.html"
       - "pyproject.toml"
       - "src/**"
 permissions:
@@ -94,3 +96,17 @@ jobs:
           test "$MISSING" = 1
           test "$FIXED" = 0
           test "$TEMPLATE" = 1
+      - name: Exercise the typing guide with two universal wheels
+        shell: bash
+        working-directory: ${{ runner.temp }}
+        run: |
+          mkdir marker-example
+          cd marker-example
+          python -m pip download --no-deps --only-binary=:all: packaging==25.0 -d previous
+          python -m pip download --no-deps --only-binary=:all: packaging==26.0 -d candidate
+          python -m zipfile -l candidate/packaging-26.0-py3-none-any.whl | grep -F 'packaging/py.typed'
+          wheelwitness --matrix previous candidate --require-path packaging/py.typed --quiet
+          status=0
+          wheelwitness --matrix previous candidate --require-path src/packaging/py.typed --quiet > source-path.txt || status=$?
+          test "$status" = 1
+          grep -F 'FAIL required-path-missing py3-none-any::src/packaging/py.typed' source-path.txt

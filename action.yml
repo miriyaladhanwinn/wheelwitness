@@ -55,10 +55,17 @@ inputs:
     description: Report policy failures without failing the step; invalid input still fails.
     required: false
     default: "false"
+  save-report:
+    description: Save the full JSON result in the runner's temporary directory. No upload is performed.
+    required: false
+    default: "false"
 outputs:
   exit-code:
     description: "0 = pass, 1 = policy failure, 2 = invalid input."
     value: ${{ steps.compare.outputs.exit-code }}
+  report-path:
+    description: Path to a new JSON file when save-report is true and the comparison completed.
+    value: ${{ steps.compare.outputs.report-path }}
 runs:
   using: composite
   steps:
@@ -84,5 +91,6 @@ runs:
         WW_AS_OF: ${{ inputs.as-of }}
         WW_WAIVERS: ${{ inputs.waivers }}
         WW_REPORT_ONLY: ${{ inputs.report-only }}
+        WW_SAVE_REPORT: ${{ inputs.save-report }}
         WW_STRICT: ${{ inputs.strict }}
       run: python "$GITHUB_ACTION_PATH/ci/run_action.py"

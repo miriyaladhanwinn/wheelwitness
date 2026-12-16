@@ -22,11 +22,11 @@ on:
         required: false
         type: string
       required_path:
-        description: Optional exact installed file to require in every candidate
+        description: Optional public installed path. Saved in the trial artifact.
         required: false
         type: string
       required_tag:
-        description: Optional exact compatibility tag to require in the candidate
+        description: Optional public tag to require. Saved in the trial artifact.
         required: false
         type: string
 
@@ -64,6 +64,26 @@ jobs:
           required-paths: ${{ inputs.required_path }}
           required-tags: ${{ inputs.required_tag }}
           report-only: "true"
+          save-report: "true"
+      - name: Save the public inputs and the same comparison shown in the summary
+        shell: python
+        env:
+          TRIAL_INPUTS: ${{ toJSON(inputs) }}
+          REPORT: ${{ steps.wheels.outputs.report-path }}
+          RESULT: ${{ steps.wheels.outputs.exit-code }}
+        run: |
+          import json, os
+          from pathlib import Path
+
+          fields = json.loads(os.environ["TRIAL_INPUTS"])
+          keys = ("project", "previous", "candidate", "tag", "required_path", "required_tag")
+          trial = {key: fields[key] for key in keys if fields.get(key)}
+          data = Path(os.environ["REPORT"]).read_bytes()
+          gate = json.loads(data)["gate"]
+          if gate != {"0": "pass", "1": "fail"}[os.environ["RESULT"]]:
+              raise SystemExit("The report does not match the comparison result.")
+          Path("trial/report.json").write_bytes(data)
+          Path("trial/wheelwitness-trial.json").write_text(json.dumps(trial, indent=2) + "\n", encoding="utf-8")
       - name: Explain the policy decision
         env:
           RESULT: ${{ steps.wheels.outputs.exit-code }}
@@ -80,12 +100,16 @@ jobs:
             if [[ -n "$FILTER" ]]; then
               echo "A tag filter limited the selected wheels. Omit the filter for release-wide tag coverage."
             fi
-            echo "Download the input manifest for the public wheel URLs, sizes, skipped counts and SHA-256 hashes."
+            echo "Download **public-wheel-inputs** for the report, SHA-256 manifest and reusable workflow inputs."
+            echo "Review the files before sharing. The workflow inputs include any required path or tag."
           } >> "$GITHUB_STEP_SUMMARY"
-      - name: Keep the input manifest without redistributing wheels
+      - name: Keep the three public records without redistributing wheels
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: public-wheel-inputs
-          path: trial/manifest.json
+          path: |
+            trial/manifest.json
+            trial/report.json
+            trial/wheelwitness-trial.json
           if-no-files-found: error
           retention-days: 7

@@ -240,11 +240,32 @@
             <span id="copied" role="status"></span>
           </div>
         </details>
-        <div class="actions">
+        <details id="repeatTrial">
+          <summary>Repeat this comparison in your fork</summary>
+          <p>
+            Keep a run history for this exact release pair. Review the public
+            inputs below. They include any file path or tag you required.
+          </p>
+          <pre><code id="trialFields"></code></pre>
+          <div class="actions">
+            <button class="clear" id="saveTrial">Save workflow inputs</button>
+            <a href="https://github.com/miriyaladhanwinn/wheelwitness/fork"
+              >Fork WheelWitness</a
+            >
+          </div>
+          <p class="fine">
+            Saving the file stays on your device. To run it on GitHub, enable
+            Actions in your fork and replace <code>OWNER</code> with your
+            account in this Bash command. The run and its results are public.
+          </p>
+          <pre><code>gh workflow run trial.yml --repo OWNER/wheelwitness --json &lt; wheelwitness-trial.json</code></pre>
           <a
-            href="https://github.com/miriyaladhanwinn/wheelwitness/blob/main/demo/pypi-trial.md#run-in-a-fork"
-            >Try in a fork</a
+            href="https://github.com/miriyaladhanwinn/wheelwitness/blob/main/demo/pypi-trial.md#repeat-a-browser-check"
           >
+            PowerShell, manual steps and results
+          </a>
+        </details>
+        <div class="actions">
           <a
             href="https://github.com/miriyaladhanwinn/wheelwitness/issues/new?template=release_trial.md"
             >Tell us how it went</a

@@ -32,16 +32,30 @@ export function fieldsFromLink(hash) {
   });
 }
 
-export function trialLink({ manifest, policy }, location) {
+// An allowlist shared by the URL and the workflow_dispatch input file.
+// Keep values in JSON data. Never interpolate them into a shell command.
+export function trialInputs({ manifest, policy }) {
   const { project, previous, candidate, tag } = manifest;
-  const params = new URLSearchParams({
+  return {
     project,
-    before: previous.version,
-    after: candidate.version,
+    previous: previous.version,
+    candidate: candidate.version,
+    ...(tag && { tag }),
+    ...(policy.required.length && { required_path: policy.required[0] }),
+    ...(policy.tags.length && { required_tag: policy.tags[0] }),
+  };
+}
+
+export function trialLink(metadata, location) {
+  const inputs = trialInputs(metadata);
+  const params = new URLSearchParams({
+    project: inputs.project,
+    before: inputs.previous,
+    after: inputs.candidate,
   });
-  if (tag) params.set("tag", tag);
-  if (policy.required.length) params.set("path", policy.required[0]);
-  if (policy.tags.length) params.set("requireTag", policy.tags[0]);
+  if (inputs.tag) params.set("tag", inputs.tag);
+  if (inputs.required_path) params.set("path", inputs.required_path);
+  if (inputs.required_tag) params.set("requireTag", inputs.required_tag);
   const link = new URL("./pypi.html", location);
   link.hash = params.toString();
   return link;

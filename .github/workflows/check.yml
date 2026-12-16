@@ -197,6 +197,7 @@ jobs:
           candidate: .test-matrix/candidate
           matrix: "true"
           report-only: "true"
+          save-report: "true"
           config: .test-matrix/pyproject.toml
       - id: matrix-repaired
         uses: ./
@@ -208,7 +209,17 @@ jobs:
       - name: Check missing and restored builds
         env:
           TRIAL: ${{ steps.matrix-trial.outputs.exit-code }}
+          REPORT: ${{ steps.matrix-trial.outputs.report-path }}
           REPAIRED: ${{ steps.matrix-repaired.outputs.exit-code }}
+          NO_REPORT: ${{ steps.matrix-repaired.outputs.report-path }}
         run: |
           test "$TRIAL" = 1
           test "$REPAIRED" = 0
+          test -z "$NO_REPORT"
+          python - <<'PY'
+          import json, os
+          from pathlib import Path
+          report = json.loads(Path(os.environ["REPORT"]).read_text(encoding="utf-8"))
+          assert report["gate"] == "fail"
+          assert "required-tag-missing" in {finding["rule"] for finding in report["findings"]}
+          PY

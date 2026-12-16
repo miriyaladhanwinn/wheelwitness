@@ -1,6 +1,11 @@
 import { publicActionStep } from "./action.mjs";
 import { clearStep, offerStep } from "./step-panel.mjs";
-import { fieldsFromLink, names, trialLink } from "./trial-link.mjs";
+import {
+  fieldsFromLink,
+  names,
+  trialInputs,
+  trialLink,
+} from "./trial-link.mjs";
 
 const byId = (id) => document.getElementById(id);
 const put = (id, text) => {
@@ -50,6 +55,8 @@ function invalidate() {
   status();
   put("shareStatus", "");
   clearStep();
+  byId("repeatTrial").open = false;
+  put("trialFields", "");
   byId("overview").hidden = byId("report").hidden = true;
   const fields = values();
   put("tagNote", fields.tag ? " · Active" : "");
@@ -234,6 +241,7 @@ function findings(result) {
         : ""),
   );
   offerStep((file) => publicActionStep(metadata, file), metadata.policy);
+  put("trialFields", JSON.stringify(trialInputs(metadata), null, 2));
   byId("report").hidden = false;
   byId("verdict").focus();
 }
@@ -320,6 +328,7 @@ function download(name, value) {
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
 byId("manifest").onclick = () => download("manifest", metadata.manifest);
+byId("saveTrial").onclick = () => download("trial", trialInputs(metadata));
 byId("download").onclick = () => download("report", report);
 window.addEventListener("hashchange", fromLink);
 window.addEventListener("pagehide", invalidate);

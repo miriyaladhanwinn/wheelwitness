@@ -1,13 +1,14 @@
 """Run the CLI and publish its report to the GitHub Actions step summary."""
+import json
 import sys
 from contextlib import contextmanager, redirect_stderr, redirect_stdout
 from datetime import date
 from io import StringIO
 from os import environ
 from pathlib import Path
-from tempfile import TemporaryDirectory
+from tempfile import NamedTemporaryFile, TemporaryDirectory
 
-from wheelwitness.cli import _markdown
+from wheelwitness.cli import _markdown, _output
 from wheelwitness.cli import main as wheelwitness
 from wheelwitness.config import load_policy
 
@@ -64,15 +65,28 @@ def _valid_replay_date(value: str) -> bool:
         return False
 
 
+def _save_report(content: str) -> str:
+    """Give later steps a fresh file without accepting an output path from a wheel."""
+    directory = environ.get("RUNNER_TEMP", "")
+    if not directory or "\n" in directory or "\r" in directory or not Path(directory).is_absolute():
+        raise ValueError("Missing or invalid runner temporary directory.")
+    with NamedTemporaryFile(mode="w", dir=directory, prefix="wheelwitness-", suffix=".json",
+                            encoding="utf-8", newline="\n", delete=False) as report:
+        report.write(content)
+        return report.name
+
+
 def main() -> int:
     strict = environ.get("WW_STRICT", "false").lower()
     report_only = environ.get("WW_REPORT_ONLY", "false").lower()
+    save = environ.get("WW_SAVE_REPORT", "false").lower()
+    report_path = ""
     matrix = environ.get("WW_MATRIX", "false").lower()
     as_of = environ.get("WW_AS_OF", "")
     before, after = environ.get("WW_BASELINE", ""), environ.get("WW_CANDIDATE", "")
     public = environ.get("WW_PYPI_BASELINE", "")
     selected_tag = environ.get("WW_PYPI_TAG", "")
-    note = ""
+    note = markdown = ""
     output, errors = StringIO(), StringIO()
     if not after or bool(before) == bool(public):
         rc = 2
@@ -86,11 +100,14 @@ def main() -> int:
     elif matrix not in {"true", "false"}:
         rc = 2
         errors.write("matrix must be true or false.")
+    elif save not in {"true", "false"}:
+        rc = 2
+        errors.write("save-report must be true or false.")
     elif as_of and not _valid_replay_date(as_of):
         rc = 2
         errors.write("as-of must be a valid calendar date in YYYY-MM-DD format.")
     else:
-        args = ["--format", "markdown"]
+        args = ["--format", "json" if save == "true" else "markdown"]
         if matrix == "true" or public:
             args.append("--matrix")
         for tag in environ.get("WW_REQUIRED_TAGS", "").splitlines():
@@ -116,10 +133,24 @@ def main() -> int:
                 redirect_stdout(output), redirect_stderr(errors),
             ):
                 rc = wheelwitness([*args, "--", path, after], policy=policy)
+            if save == "true":
+                # Use the same comparison for the full file and the bounded summary.
+                raw = output.getvalue()
+                markdown = _output(json.loads(raw), "markdown")
+                if rc == 2:
+                    errors.write(markdown)
+                else:
+                    try:
+                        report_path = _save_report(raw)
+                    except (OSError, ValueError):
+                        rc = 2
+                        errors.write("Cannot save the JSON report. Check the runner temporary directory.")
+            else:
+                markdown = output.getvalue()
         except (OSError, ValueError, KeyError, TypeError) as error:
             rc = 2
             errors.write("Cannot prepare release inputs. " + _markdown(str(error))[:600])
-    content = note + output.getvalue()
+    content = note + markdown
     if rc == 2:
         detail = " ".join(errors.getvalue().splitlines())
         content = "### WheelWitness: invalid input\n\n" + detail
@@ -129,6 +160,8 @@ def main() -> int:
         summary.write(_summary(content).rstrip() + "\n")
     with Path(environ["GITHUB_OUTPUT"]).open("a", encoding="utf-8") as result:
         result.write(f"exit-code={rc}\n")
+        if report_path:
+            result.write(f"report-path={report_path}\n")
     print(f"WheelWitness exit code: {rc}. See the step summary.")
     return 0 if report_only == "true" and rc == 1 else rc
 

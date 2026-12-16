@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Repeat a [browser comparison in a fork](https://github.com/miriyaladhanwinn/wheelwitness/blob/main/demo/pypi-trial.md#repeat-a-browser-check) with a reviewed JSON file. The trial keeps the inputs, verified wheel manifest and complete result together for seven days.
+- Opt into a full JSON report in the Action with `save-report: "true"`. The `report-path` output points to a new temporary file for subsequent steps. The Action itself does not upload reports.
+
 - Copy a [shared policy](https://github.com/miriyaladhanwinn/wheelwitness/blob/main/docs/configuration.md#start-from-a-browser-check) and its matching report-only GitHub Actions step after comparing local or public wheels in the browser. Both views use the verified 0.1.5 wheel.
 
 ## 0.1.5 (2026-12-14)

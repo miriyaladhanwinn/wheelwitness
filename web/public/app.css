@@ -746,6 +746,17 @@ small {
 #demo {
   margin-left: auto;
 }
+#activity {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-left: 18px;
+  font-size: 14px;
+}
+#elapsed {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
 #progress:not(:empty) {
   padding: 14px 18px;
   background: #e7efff;

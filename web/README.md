@@ -1,5 +1,7 @@
 # Browser comparison
 
+Both live checks start on demand. The [worker loader](public/runtime-loader.mjs) requests Python and the fixed checker archives in parallel from this site (about 13 MiB before HTTP compression). The timer shows elapsed time for the current step. Cancelling stops the worker and keeps the current inputs for another attempt. The [browser test](smoke.mjs) pauses one archive in each workflow to test cancellation and retry at mobile width.
+
 [Explore an example](https://miriyaladhanwinn.github.io/wheelwitness/#mlx) or [compare local wheels](https://miriyaladhanwinn.github.io/wheelwitness/#local). The first view renders seven saved reports across four projects without downloading Python. The local tab runs the released Python CLI in a Web Worker, even for the synthetic sample. It also builds a report-only Action step from the selected filenames and policy.
 
 When a user specifies checks, the Actions panel also offers a [shared project policy](../docs/configuration.md#start-from-a-browser-check). Both pages use [the same exporter](public/action.mjs). Only explicit requirements, Python targets and strict mode belong in the TOML table. Changing a file or an input clears both snippets. The [runtime test](test.mjs) reads the exported table with the released CLI and compares its findings with the equivalent flags.

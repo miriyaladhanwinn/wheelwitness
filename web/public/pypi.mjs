@@ -1,5 +1,6 @@
 import { publicActionStep } from "./action.mjs";
 import { clearStep, offerStep } from "./step-panel.mjs";
+import { startActivity, stopActivity } from "./activity.mjs";
 import {
   fieldsFromLink,
   names,
@@ -37,7 +38,7 @@ function status(message = "", failed = false) {
 
 function finish() {
   clearTimeout(timeout);
-  byId("cancel").hidden = true;
+  stopActivity();
   byId("preview").disabled = false;
   byId("inspect").disabled = false;
 }
@@ -100,7 +101,7 @@ function fail(message) {
 
 function busy(message) {
   status(message);
-  byId("cancel").hidden = false;
+  startActivity();
   byId("preview").disabled = byId("inspect").disabled = true;
   timeout = setTimeout(
     () =>
@@ -109,7 +110,6 @@ function busy(message) {
       ),
     120000,
   );
-  byId("cancel").scrollIntoView({ block: "nearest" });
 }
 
 function summary(data) {
@@ -249,7 +249,7 @@ function findings(result) {
 byId("query").onsubmit = (event) => {
   event.preventDefault();
   invalidate();
-  busy("Loading Python and checking two public PyPI releases…");
+  busy("Loading the wheel checker… The first run may take a moment.");
   try {
     const worker = new Worker(new URL("./trial-worker.mjs", import.meta.url), {
       type: "module",

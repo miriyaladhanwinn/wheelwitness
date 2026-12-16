@@ -1,19 +1,11 @@
-import { loadPyodide } from "./runtime/pyodide.mjs";
-import { initEngine, compareFiles } from "./engine.mjs";
+import { compareFiles } from "./engine.mjs";
+import { loadEngine } from "./runtime-loader.mjs";
 
 self.onmessage = async ({ data }) => {
   try {
-    const python = await loadPyodide({
-      indexURL: new URL("./runtime/", import.meta.url).href,
-    });
-    const evaluate = await initEngine(python, async (name) => {
-      const response = await fetch("./runtime/" + name + ".zip");
-      if (!response.ok)
-        throw Error("Could not load the local comparison runtime.");
-      return new Uint8Array(await response.arrayBuffer());
-    });
-    self.postMessage({ ready: true });
-    const report = await compareFiles(python, evaluate, data);
+    const { py, evaluate } = await loadEngine();
+    self.postMessage({ progress: "Comparing wheels in your browser…" });
+    const report = await compareFiles(py, evaluate, data);
     self.postMessage({ report });
   } catch (error) {
     const message =

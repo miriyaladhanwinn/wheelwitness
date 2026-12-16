@@ -56,6 +56,13 @@ wheelwitness --matrix previous candidate --require-path packaging/py.typed --qui
 
 [Run this check in a browser](https://miriyaladhanwinn.github.io/wheelwitness/pypi.html#project=packaging&before=25.0&after=26.0&path=packaging%2Fpy.typed) or [see why the path matters](https://miriyaladhanwinn.github.io/wheelwitness/py-typed.html). The example uses one universal wheel per release. For platform-specific builds, a normal pip download picks a compatible wheel for one environment. Use all artifacts from your build or the [public baseline Action](#github-actions) to check the full matrix.
 
+**Run once with uv or pipx.** After downloading the two wheels above, choose one command to run the same check in an isolated environment. The runner fetches WheelWitness and its dependencies if needed.
+
+```sh
+uvx wheelwitness@0.1.5 --matrix previous candidate --require-path packaging/py.typed --quiet
+pipx run --spec wheelwitness==0.1.5 wheelwitness --matrix previous candidate --require-path packaging/py.typed --quiet
+```
+
 For a version-pinned install use `python -m pip install wheelwitness==0.1.5`. See the [release files](https://github.com/miriyaladhanwinn/wheelwitness/releases) and [verification instructions](https://github.com/miriyaladhanwinn/wheelwitness/blob/main/docs/maintenance.md#verify-a-release).
 
 <details>

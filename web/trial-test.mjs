@@ -73,6 +73,18 @@ export async function checkTrial(py, evaluate, url, before, after) {
       { path: "demo/\nfile" },
       { path: "$" + "{{ github.ref }}" },
       { path: "x".repeat(241) },
+      { path: "valid.py\ndemo/../outside" },
+      { path: "valid.py\ndemo/" },
+      { path: "valid.py\n" + "x".repeat(241) },
+      { path: "valid.py\nbad\u2028next" },
+      { path: "valid.py\n$" + "{{ github.ref }}" },
+      { path: "a\n".repeat(17) },
+      { requireTag: "py3-none-any\ninvalid" },
+      { requireTag: "py3-none-any\n".repeat(17) },
+      {
+        tag: "py3-none-any",
+        requireTag: "py3-none-any\ncp312-cp312-win_amd64",
+      },
       { requireTag: "invalid" },
       { tag: "py3-none-any", requireTag: "cp312-cp312-win_amd64" },
     ])
@@ -81,6 +93,13 @@ export async function checkTrial(py, evaluate, url, before, after) {
     assert.equal(fieldsFromLink(""), null);
     for (const invalid of [
       "&path=a%0Ab",
+      "&path=a&path=b%0Ac",
+      "&path=a&path=",
+      "&path=a&path=" + "x".repeat(241),
+      "&requireTag=py3-none-any&requireTag=other%0Athird",
+      "&path=test".repeat(17),
+      "&requireTag=py3-none-any".repeat(17),
+      "&project=another",
       "&tag=one&tag=two",
       "&requireTags=misspelled",
       "&path=%20file",
@@ -179,6 +198,52 @@ export async function checkTrial(py, evaluate, url, before, after) {
       ),
     );
     assert.ok(!missing.findings.some((f) => f.rule === "required-tag-missing"));
+    // Only the universal wheels have actual demo archives. Drop the
+    // filename-only platform example for this unfiltered content check.
+    sources.set(previous, documentFor("1.0", [a]));
+    const plain = await lookup(request, inputs);
+    const files = [path, "demo/second file.txt", "demo/λ.pyi"];
+    const tags = ["py3-none-any", "cp312-cp312-win_amd64"];
+    const multi = await lookup(request, {
+      ...inputs,
+      path: [...files, "", path].join("\n"),
+      requireTag: [...tags, "PY3-none-any"].join("\n"),
+    });
+    assert.deepEqual(multi.manifest, plain.manifest);
+    assert.deepEqual(multi.policy, { required: files, tags });
+    const multiLink = trialLink(multi, base);
+    assert.ok(!multiLink.hash.includes("%0A"));
+    assert.deepEqual(fieldsFromLink(multiLink.hash), [
+      "demo",
+      "1.0",
+      "1.1",
+      "",
+      files.join("\n"),
+      tags.join("\n"),
+    ]);
+    assert.deepEqual(trialInputs(multi), {
+      project: "demo",
+      previous: "1.0",
+      candidate: "1.1",
+      required_path: files.join("\n"),
+      required_tag: tags.join("\n"),
+    });
+    const multiReport = await inspect(py, evaluate, multi, () => {});
+    for (const file of files) {
+      assert.ok(
+        multiReport.findings.some(
+          (f) =>
+            f.rule === "required-path-missing" &&
+            f.subject.endsWith("::" + file),
+        ),
+      );
+    }
+    assert.deepEqual(
+      multiReport.findings
+        .filter((f) => f.rule === "required-tag-missing")
+        .map((f) => f.subject),
+      [tags[1]],
+    );
     const required = await lookup(request, {
       ...inputs,
       requireTag: "cp312-cp312-win_amd64",

@@ -40,6 +40,7 @@ form .options {
   grid-template-columns: 1.4fr 1fr 1fr;
 }
 form .options input,
+form .options textarea,
 #tag {
   font: 16px var(--mono);
   padding: 11px 12px;
@@ -119,6 +120,9 @@ form .actions,
 #scope,
 #note {
   color: var(--muted);
+}
+#scope {
+  white-space: pre-wrap;
 }
 .measurements {
   display: grid;

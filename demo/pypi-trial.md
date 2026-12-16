@@ -15,9 +15,25 @@ The browser accepts 128 wheels and 128 MiB combined for file inspection. A large
 
 ### Check a file absent in both versions
 
-Open the [missing template example](https://miriyaladhanwinn.github.io/wheelwitness/pypi.html#project=threewtoolkit&before=3.3.0&after=3.4.0&path=ThreeWToolkit%2Freports%2Fhtml%2Freport_template.html). The **Require a file or platform** section contains `ThreeWToolkit/reports/html/report_template.html`. Preview the tags and check the contents. The result includes `required-path-missing`. Clear the required file and repeat. The check passes because an ordinary comparison cannot infer that users need a file that neither wheel ships.
+Open the [missing template example](https://miriyaladhanwinn.github.io/wheelwitness/pypi.html#project=threewtoolkit&before=3.3.0&after=3.4.0&path=ThreeWToolkit%2Freports%2Fhtml%2Freport_template.html). The **Require files or platforms** section contains `ThreeWToolkit/reports/html/report_template.html`. Preview the tags and check the contents. The result includes `required-path-missing`. Clear the required file and repeat. The check passes because an ordinary comparison cannot infer that users need a file that neither wheel ships.
 
 Requirements apply during file inspection. To check an expected platform, leave the shared tag filter blank and enter an exact required tag. A shared tag filter can hide other platforms. A copied link contains the project, versions, tag filter and any explicit requirements. See [privacy and limits](https://miriyaladhanwinn.github.io/wheelwitness/about.html) before sharing.
+
+### Check several model files together
+
+An [EyeDentify3D installation report](https://github.com/EveCharbie/EyeDentify3d/issues/45) describes missing model files. Look at the [1.0.7 and 1.0.8 wheels](https://miriyaladhanwinn.github.io/wheelwitness/pypi.html#project=eyedentify3d&before=1.0.7&after=1.0.8&path=eyedentify3d%2Fmodel%2Fhead_model.bioMod&path=eyedentify3d%2Fmodel%2Fjaw_s.vtp&path=eyedentify3d%2Fmodel%2Fskull_s.vtp) and choose **Preview tags**, then **Check wheel contents**. Both versions still provide a `py3-none-any` wheel. Three files disappeared from that wheel.
+
+```text
+eyedentify3d/model/head_model.bioMod
+eyedentify3d/model/jaw_s.vtp
+eyedentify3d/model/skull_s.vtp
+```
+
+1. Keep all three paths. Expect three `required-path-missing` blockers. The [WheelWitness trial run](https://github.com/miriyaladhanwinn/wheelwitness/actions/runs/49853404662) recorded the same result. It stayed green in report-only mode.
+2. Clear the file list and run the check again. The same removals now produce `installed-path-removed` warnings. The default gate passes.
+3. To reproduce both decisions from a checkout, run `python demo/replay.py --case eyedentify3d --download`. This checks the [pinned wheel files](wheels.lock.json). It does not test the application or conda packages.
+
+For your own release, enter one requirement per line. The browser accepts up to 16 installed paths and 16 exact tags. Paths apply to every selected candidate wheel. A tag can be satisfied by any selected candidate wheel. Leave the shared tag filter empty to check multiple tags. For larger lists, use a [project configuration file](../docs/configuration.md).
 
 ## Run in a fork
 
@@ -39,7 +55,7 @@ See example runs for [packaging](https://github.com/miriyaladhanwinn/wheelwitnes
 
 ### Repeat a browser check
 
-Use this when you want to keep a comparison with your project's run history. For a one-time inspection you can stay in the browser.
+Use this when you want to keep a comparison with your project's run history. For a one-time inspection you can stay in the browser. With multiple files or tags, use the JSON download and GitHub CLI below so each line reaches the workflow intact.
 
 1. Open the [typing marker check](https://miriyaladhanwinn.github.io/wheelwitness/pypi.html#project=packaging&before=25.0&after=26.0&path=packaging%2Fpy.typed) or enter your own **public** project and two versions. Select **Preview tags**, then **Check wheel contents**.
 2. Open **Repeat this comparison in your fork**. Review the fields and choose **Save workflow inputs**. The file contains the project, exact versions and any filter, required path or required tag. Keep private information out of all fields. Saving the file sends nothing to GitHub.

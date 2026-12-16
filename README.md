@@ -32,10 +32,11 @@ WheelWitness ran these historical checks on public files. They demonstrate tool 
 | Autobahn 25.12.2 → 26.6.1 → 26.7.1 | Two, one, then zero missing required Linux ARM64 tags for standard CPython 3.12 and 3.14. A free-threaded build has a different ABI. | [Tag coverage](https://github.com/miriyaladhanwinn/wheelwitness/blob/main/demo/autobahn-replay.md) |
 | MLX 0.32.0 → 0.32.1 | Eight type stubs disappeared while `py.typed` remained. All eight returned in the next wheel. | [Type stubs](https://github.com/miriyaladhanwinn/wheelwitness/blob/main/demo/public-releases.md) |
 | ThreeWToolkit 3.2.1 → 3.4.0 | Two required report files were missing across three releases. A normal diff alone passed. | [Required files](https://github.com/miriyaladhanwinn/wheelwitness/blob/main/demo/threewtoolkit-replay.md) |
+| EyeDentify3D 1.0.7 → 1.0.8 | Three model files disappeared. Requiring the paths turned those warnings into blockers. | [Check all three files](https://github.com/miriyaladhanwinn/wheelwitness/blob/main/demo/pypi-trial.md#check-several-model-files-together) |
 | Hermes Agent 0.15.0 → 0.16.0 | A check against the later manifest list found 72 missing plugin manifests in 0.15.0. A separate extra removal still needed review. | [Manifests](https://github.com/miriyaladhanwinn/wheelwitness/blob/main/demo/hermes-manifests-replay.md) |
 | Hassette 0.68.0 → 0.69.0 | Grouping 77 matching asset rotations reduced 88 warnings to 12 and kept six cache-file removals visible. | [Review noise](https://github.com/miriyaladhanwinn/wheelwitness/blob/main/demo/hassette-replay.md) |
 
-[See the verified results for 33 wheels from 17 releases](https://github.com/miriyaladhanwinn/wheelwitness/actions/runs/49091789187). The optional replay script checks each download's size and SHA-256, then checks specific findings and controls.
+[Replay 35 wheels from 19 releases](https://github.com/miriyaladhanwinn/wheelwitness/blob/main/demo/README.md) or [see the CI results](https://github.com/miriyaladhanwinn/wheelwitness/actions/workflows/replay.yml?query=branch%3Amain). The optional replay script checks each download's size and SHA-256, then checks specific findings and controls.
 
 ## Quick start
 

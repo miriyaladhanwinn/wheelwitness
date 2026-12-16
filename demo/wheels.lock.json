@@ -116,6 +116,22 @@
       }
     ]
   },
+  "eyedentify3d": {
+    "1.0.7": [
+      {
+        "sha256": "c8853c8bcea57d97745942c993f13e490f40b96a3d2c7ddbcc17d8907d9088a1",
+        "size": 180967,
+        "url": "https://files.pythonhosted.org/packages/41/a5/51af5b9ed9435b0c3cf74dc2da0f2d9e635cc624dfcdb7cd14a029fd0126/eyedentify3d-1.0.7-py3-none-any.whl"
+      }
+    ],
+    "1.0.8": [
+      {
+        "sha256": "a0dcf5acae52b7531547688b71010c1a29b30eb448999ac9196b472f05927680",
+        "size": 62780,
+        "url": "https://files.pythonhosted.org/packages/25/cc/68eec3011eea472e324bd9b7f13ff88da8aebf256088d1fdc41293919a00/eyedentify3d-1.0.8-py3-none-any.whl"
+      }
+    ]
+  },
   "hassette": {
     "0.68.0": [
       {

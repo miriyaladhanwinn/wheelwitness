@@ -122,30 +122,33 @@
           </details>
           <details id="policyFields">
             <summary>
-              Require a file or platform <span id="policyNote"></span>
+              Require files or platforms <span id="policyNote"></span>
             </summary>
             <div class="options">
               <label
-                >Required file in each candidate wheel<input
+                >Files required in every candidate wheel<textarea
                   id="path"
+                  rows="3"
                   placeholder="your_package/py.typed"
-                  maxlength="240"
                   autocapitalize="off"
                   spellcheck="false"
-              /></label>
+                ></textarea>
+              </label>
               <label
-                >Required tag in the candidate release<input
+                >Tags required in the candidate release<textarea
                   id="requireTag"
+                  rows="3"
                   placeholder="cp312-cp312-win_amd64"
-                  maxlength="250"
                   autocapitalize="off"
                   spellcheck="false"
-              /></label>
+                ></textarea>
+              </label>
             </div>
             <p class="fine">
-              Both fields are optional. Check for a file or tag even if the
-              previous release also lacked it. Use public values only. Anyone
-              with a copied trial link can read these fields.
+              Both fields are optional. Enter one public value per line, up to
+              16 files and 16 tags. These checks apply even if the previous
+              release lacked them. Anyone with a copied link can read these
+              fields.
             </p>
           </details>
           <div class="actions">

@@ -13,7 +13,15 @@ const put = (id, text) => {
   byId(id).textContent = text;
 };
 const values = () =>
-  Object.fromEntries(names.map((name) => [name, byId(name).value.trim()]));
+  Object.fromEntries(
+    names.map((name) => {
+      const field = byId(name);
+      return [
+        name,
+        field instanceof HTMLTextAreaElement ? field.value : field.value.trim(),
+      ];
+    }),
+  );
 const arm = "cp312-cp312-macosx_15_0_arm64";
 const examples = {
   packaging: ["packaging", "25.0", "26.0", ""],
@@ -82,7 +90,12 @@ function populate(fields) {
 function fromLink() {
   try {
     const fields = fieldsFromLink(location.hash);
-    if (fields?.some((value, i) => value.length > byId(names[i]).maxLength))
+    if (
+      fields?.some((value, i) => {
+        const limit = byId(names[i]).maxLength;
+        return limit >= 0 && value.length > limit;
+      })
+    )
       throw Error(
         "A trial link field is too long. Enter the public inputs again.",
       );
@@ -133,9 +146,11 @@ function summary(data) {
       skipped +
       " yanked wheels." +
       (required.length
-        ? " Required in each candidate wheel: " + required[0] + "."
+        ? "\nRequired in each candidate wheel\n" + required.join("\n")
         : "") +
-      (tags.length ? " Required candidate tag: " + tags[0] + "." : ""),
+      (tags.length
+        ? "\nRequired in the candidate release\n" + tags.join("\n")
+        : ""),
   );
   const changes = byId("changes");
   changes.replaceChildren();

@@ -65,7 +65,9 @@ The **public-wheel-inputs** artifact has three files.
 | `manifest.json` | The selected filenames, sizes and SHA-256 hashes. PyPI can change which files it lists. Compare these with the browser manifest before comparing results. |
 | `report.json` | The complete decision, findings and wheel coverage. Read `gate` even when the workflow is green. |
 
-The typing marker example should pass. The [missing template example](#check-a-file-absent-in-both-versions) should fail with `required-path-missing`. If a result surprised you, [describe what you expected](https://github.com/miriyaladhanwinn/wheelwitness/issues/new?template=release_trial.md) and include only public details you want to share.
+For two project-run examples, see the [passing typing marker check](https://github.com/miriyaladhanwinn/wheelwitness/actions/runs/49826194240) and [missing template check](https://github.com/miriyaladhanwinn/wheelwitness/actions/runs/49826205046). The second reports `required-path-missing`. Both workflows finished successfully in report-only mode. The inputs, manifests and full reports matched the browser results for both checks.
+
+If a result surprised you, [describe what you expected](https://github.com/miriyaladhanwinn/wheelwitness/issues/new?template=release_trial.md) and include only public details you want to share.
 
 ## Run locally
 

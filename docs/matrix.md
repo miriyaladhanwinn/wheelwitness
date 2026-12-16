@@ -85,11 +85,32 @@ The summary shows the number of wheels, compared pairs, tag changes and findings
 
 ### Save the full Action report
 
-The [current Action definition](../action.yml) supports `save-report: "true"`. Use a revision that includes this input. The earlier 0.1.5 revision in the example above supports the summary only. The [fork trial](../.github/workflows/trial.yml) shows how to use the new option.
+The [current Action definition](../action.yml) supports `save-report: "true"`. The earlier 0.1.5 revision in the example above supports the summary only. To save the report, pin this [tested revision](https://github.com/miriyaladhanwinn/wheelwitness/actions/runs/49826205046) or a later revision containing that input.
+
+```yaml
+- name: Check staged wheels
+  id: wheels
+  uses: miriyaladhanwinn/wheelwitness@794957a08b5c8afffe298ed958e82c4790ab2ce0
+  with:
+    matrix: "true"
+    baseline: previous
+    candidate: candidate
+    report-only: "true"
+    save-report: "true"
+- name: Read the decision
+  shell: python
+  env:
+    REPORT_PATH: ${{ steps.wheels.outputs.report-path }}
+  run: |
+    import json, os
+    from pathlib import Path
+    report = json.loads(Path(os.environ["REPORT_PATH"]).read_text(encoding="utf-8"))
+    print(report["gate"], len(report["findings"]))
+```
 
 The `report-path` output points to a new JSON file in the runner's temporary directory. The file and the Markdown summary come from the same comparison. The file keeps all findings even if the summary is shortened. A policy failure still produces a report. Invalid inputs and failed writes return exit 2 and leave the output unset.
 
-With step ID `wheels`, a subsequent step in the same job can read `steps.wheels.outputs.report-path`. An enforced policy failure stops normal step execution, so check the output is nonempty and use `if: always()` when you need to process failures. The Action never uploads the file. Review paths, waiver reasons and other details before saving an artifact.
+An enforced policy failure stops normal step execution. To process failures, add `if: ${{ !cancelled() && steps.wheels.outputs.report-path != '' }}` to the reading step. The Action never uploads the file. Review paths, waiver reasons and other details before saving an artifact. The [fork trial](../.github/workflows/trial.yml) uploads only records from public wheels.
 
 ## JSON and exact waivers
 

@@ -115,6 +115,19 @@ def threewtoolkit(root: Path) -> None:
         print(f"  {old} -> {new}: default pass, two required templates absent")
 
 
+def eyedentify3d(root: Path) -> None:
+    paths = ["eyedentify3d/model/" + name for name in ("head_model.bioMod", "jaw_s.vtp", "skull_s.vtp")]
+    pair = root / "1.0.7", root / "1.0.8"
+    expected = ["py3-none-any::" + path for path in paths]
+    ordinary = run(*pair, "--matrix", code=0)
+    check(subjects(ordinary, "installed-path-removed"), expected, "model file warnings")
+    required = run(*pair, "--matrix", *["--require-path=" + path for path in paths], code=1)
+    check(subjects(required, "required-path-missing"), expected, "missing model files")
+    check(subjects(required, "installed-path-removed"), [], "no duplicate warnings")
+    check(sum(f["severity"] == "fail" for f in required), 3, "model file blockers")
+    print("  1.0.7 -> 1.0.8: three removed model files, warnings by default and blockers when required")
+
+
 def hermes(root: Path) -> None:
     reference = single(root, "0.16.0")
     paths = sorted(p for p in read_wheel(reference).installed_paths if p.endswith("/plugin.yaml"))
@@ -142,7 +155,7 @@ def hassette(root: Path) -> None:
 
 
 CHECKS = {"autobahn": autobahn, "mlx": mlx, "threewtoolkit": threewtoolkit,
-          "hermes-agent": hermes, "hassette": hassette}
+          "hermes-agent": hermes, "hassette": hassette, "eyedentify3d": eyedentify3d}
 
 
 def main() -> int:

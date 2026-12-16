@@ -13,22 +13,33 @@ from wheelwitness.matrix import SIMPLE_TAG
 from wheelwitness.reader import _safe_path
 
 
-def trial_policy(path: str, required_tag: str, selected: str) -> dict:
+def _requirements(raw: str, label: str) -> list[str]:
+    # Only a line feed separates entries. Reject other separators during
+    # validation so the CLI, workflow and copied links all see the same list.
+    entries = [line for line in raw.split("\n") if line]
+    if len(entries) > 16:
+        raise ValueError(f"Use at most 16 required {label} in a public trial.")
+    return list(dict.fromkeys(entries))
+
+
+def trial_policy(paths: str, required_tags: str, selected: str) -> dict:
     """Validate before making a request. These fields stay out of the index URLs and manifest."""
-    if path:
+    required = _requirements(paths, "files")
+    tags = _requirements(required_tags, "tags")
+    for path in required:
         if (len(path) > 240 or path != path.strip() or path.endswith("/") or "${{" in path
-                or any(unicodedata.category(c) in {"Cc", "Cf", "Zl", "Zp"} for c in path)):
-            raise ValueError("Use one exact relative file path with no expressions, up to 240 characters.")
+                or any(unicodedata.category(c) in {"Cc", "Cf", "Cs", "Zl", "Zp"} or c == "\ufffd" for c in path)):
+            raise ValueError("Use one relative file path per line, up to 240 characters, without expressions.")
         try:
             _safe_path(path)
         except ValueError:
             raise ValueError("Use a relative installed file path such as package/py.typed.") from None
-    if required_tag:
+    for required_tag in tags:
         if len(required_tag) > 250 or not SIMPLE_TAG.fullmatch(required_tag):
-            raise ValueError("Use one exact required tag such as cp312-cp312-win_amd64.")
+            raise ValueError("Use one exact tag per line, such as cp312-cp312-win_amd64.")
         if selected and selected != required_tag.lower():
             raise ValueError("Clear the shared tag filter to check a different required tag.")
-    return {"required": [path] if path else [], "tags": [required_tag.lower()] if required_tag else []}
+    return {"required": required, "tags": list(dict.fromkeys(tag.lower() for tag in tags))}
 
 
 def trial_request(raw: str, previous: str = "", candidate: str = "") -> str:

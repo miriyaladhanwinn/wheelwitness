@@ -308,11 +308,14 @@ try {
   );
   assert.equal(await el("project").inputValue(), "");
   const shared =
-    comparison + "&path=demo%2Fmissing.txt&requireTag=cp312-cp312-win_amd64";
+    comparison +
+    "&path=demo%2Fmissing.txt&path=demo%2Fsecond+file.txt&requireTag=cp312-cp312-win_amd64&requireTag=py3-none-any";
+  const paths = "demo/missing.txt\ndemo/second file.txt";
+  const tags = "cp312-cp312-win_amd64\npy3-none-any";
   await page.goto(shared);
   await el("path").waitFor({ state: "visible" });
-  assert.equal(await el("path").inputValue(), "demo/missing.txt");
-  assert.equal(await el("requireTag").inputValue(), "cp312-cp312-win_amd64");
+  assert.equal(await el("path").inputValue(), paths);
+  assert.equal(await el("requireTag").inputValue(), tags);
   assert.equal(await el("project").inputValue(), "demo");
   assert.deepEqual(pypiRequests, []);
   assert.ok(
@@ -325,7 +328,8 @@ try {
     "Cancelled. No comparison was saved.",
   );
   assert.deepEqual(pypiRequests, []);
-  assert.equal(await el("path").inputValue(), "demo/missing.txt");
+  assert.equal(await el("path").inputValue(), paths);
+  assert.equal(await el("requireTag").inputValue(), tags);
   await click("preview");
   await el("overview").waitFor({ timeout: 60000 });
   await idle();
@@ -344,6 +348,8 @@ try {
   assert.equal(manifest.project, "demo");
   assert.ok(!JSON.stringify(manifest).includes("missing.txt"));
   assert.match(await el("scope").innerText(), /demo\/missing\.txt/);
+  assert.match(await el("scope").innerText(), /demo\/second file\.txt/);
+  assert.match(await el("scope").innerText(), /py3-none-any/);
   assert.equal(
     manifest.previous.files[0].filename,
     "demo-1.0-py3-none-any.whl",
@@ -353,14 +359,15 @@ try {
   assert.match(await el("verdict").innerText(), /Blocked/);
   assert.match(await el("findings").innerText(), /entry-point-removed/);
   assert.match(await el("findings").innerText(), /required-path-missing/);
+  assert.match(await el("findings").innerText(), /demo\/second file\.txt/);
   assert.match(await el("findings").innerText(), /required-tag-missing/);
   await page.locator("#repeatTrial summary").click();
   const fields = {
     project: "demo",
     previous: "1.0",
     candidate: "1.1",
-    required_path: "demo/missing.txt",
-    required_tag: "cp312-cp312-win_amd64",
+    required_path: paths,
+    required_tag: tags,
   };
   assert.deepEqual(JSON.parse(await el("trialFields").textContent()), fields);
   const savedEvent = page.waitForEvent("download");
@@ -377,6 +384,8 @@ try {
   const action = await el("snippet").innerText();
   assert.match(action, /pypi-baseline: "demo==1\.1"/);
   assert.match(action, /demo\/missing\.txt/);
+  assert.match(action, /demo\/second file\.txt/);
+  assert.match(action, /py3-none-any/);
   assert.match(action, /cp312-cp312-win_amd64/);
   await noOverflow();
   await context.grantPermissions(["clipboard-read", "clipboard-write"], {
@@ -401,7 +410,7 @@ try {
   const toml = await el("toml").textContent();
   assert.equal(
     toml,
-    '[tool.wheelwitness]\nrequired-paths = ["demo/missing.txt"]\nrequired-tags = ["cp312-cp312-win_amd64"]\n',
+    '[tool.wheelwitness]\nrequired-paths = ["demo/missing.txt", "demo/second file.txt"]\nrequired-tags = ["cp312-cp312-win_amd64", "py3-none-any"]\n',
   );
   assert.equal(await el("copied").textContent(), "");
   const fromFile = await el("snippet").innerText();

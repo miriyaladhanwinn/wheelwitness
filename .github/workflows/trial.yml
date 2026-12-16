@@ -22,11 +22,11 @@ on:
         required: false
         type: string
       required_path:
-        description: Optional public installed path. Saved in the trial artifact.
+        description: Optional public installed paths, one per line via JSON. Saved in the trial artifact.
         required: false
         type: string
       required_tag:
-        description: Optional public tag to require. Saved in the trial artifact.
+        description: Optional public tags, one per line via JSON. Saved in the trial artifact.
         required: false
         type: string
 

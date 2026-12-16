@@ -1,14 +1,15 @@
-# Replay five packaging cases
+# Replay six packaging cases
 
-[Verified GitHub Actions run](https://github.com/miriyaladhanwinn/wheelwitness/actions/runs/49091789187) · [Pinned PyPI URLs, sizes and SHA-256 values](wheels.lock.json) · [Replay code](replay.py)
+[GitHub Actions results](https://github.com/miriyaladhanwinn/wheelwitness/actions/workflows/replay.yml?query=branch%3Amain) · [Pinned PyPI URLs, sizes and SHA-256 values](wheels.lock.json) · [Replay code](replay.py)
 
-These checks use **33 published wheels, 17 release versions and five projects**. They reproduce changes in public files. The counts describe test inputs, not users, downloads of WheelWitness or endorsements.
+These checks use **35 published wheels, 19 release versions and six projects**. They reproduce changes in public files. The counts describe the test inputs. They provide no evidence of adoption or endorsement.
 
 | Project | Wheels | Versions | What the replay checks |
 |---|---:|---:|---|
 | [Autobahn](autobahn-replay.md) | 21 | 5 | Linux ARM64 coverage for standard CPython 3.12 and 3.14, plus a free-threaded ABI change |
 | [MLX](public-releases.md) | 3 | 3 | The exact eight missing type stubs, the retained typing marker and the repaired release |
 | [ThreeWToolkit](threewtoolkit-replay.md) | 3 | 3 | Two missing report assets on consecutive releases, with and without explicit requirements |
+| [EyeDentify3D](pypi-trial.md#check-several-model-files-together) | 2 | 2 | Three model files changed from warnings to blockers when explicitly required |
 | [Hermes Agent](hermes-manifests-replay.md) | 4 | 4 | A missing set of 72 plugin manifests, separately from a removed extra |
 | [Hassette](hassette-replay.md) | 2 | 2 | The warning count before and after grouping asset changes and six retained cache-path warnings |
 

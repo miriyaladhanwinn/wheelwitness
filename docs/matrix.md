@@ -83,6 +83,14 @@ Optional `python-targets` takes space-separated versions. `required-tags` and `r
 
 The summary shows the number of wheels, compared pairs, tag changes and findings. A large summary is truncated at a complete line to fit GitHub's [step summary size limit](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-commands#step-isolation-and-limits). Use the CLI's `--output` option to retain the full report. Report-only mode keeps the original `exit-code` output (0, 1 or 2) and only converts a policy failure into a successful step.
 
+### Save the full Action report
+
+The [current Action definition](../action.yml) supports `save-report: "true"`. Use a revision that includes this input. The earlier 0.1.5 revision in the example above supports the summary only. The [fork trial](../.github/workflows/trial.yml) shows how to use the new option.
+
+The `report-path` output points to a new JSON file in the runner's temporary directory. The file and the Markdown summary come from the same comparison. The file keeps all findings even if the summary is shortened. A policy failure still produces a report. Invalid inputs and failed writes return exit 2 and leave the output unset.
+
+With step ID `wheels`, a subsequent step in the same job can read `steps.wheels.outputs.report-path`. An enforced policy failure stops normal step execution, so check the output is nonempty and use `if: always()` when you need to process failures. The Action never uploads the file. Review paths, waiver reasons and other details before saving an artifact.
+
 ## JSON and exact waivers
 
 The original pair-mode schema stays at version 1. Matrix mode adds a `matrix` object with `baseline_wheels`, `candidate_wheels`, `added_tags`, `removed_tags`, `required_tags` and `pairs`. A pair lists the two filenames and sorted shared tags. The example above would have one pair. A candidate absent from every pair has no corresponding baseline for content comparison.

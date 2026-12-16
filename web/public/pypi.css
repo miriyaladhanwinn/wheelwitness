@@ -185,10 +185,14 @@ form .actions,
   font-size: 14px;
   margin-right: 12px;
 }
-#ci {
+#ci,
+#repeatTrial {
   padding: 16px;
   background: #f7faff;
   margin-bottom: 14px;
+}
+#repeatTrial p {
+  margin: 12px 0;
 }
 #ciScope {
   margin: 12px 0 6px;

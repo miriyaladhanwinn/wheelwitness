@@ -24,7 +24,7 @@ export async function checkTrial(py, evaluate, url, before, after) {
   const { initTrial, lookup, inspect } = await import(
     new URL("trial.mjs", url)
   );
-  const { fieldsFromLink, trialLink } = await import(
+  const { fieldsFromLink, trialInputs, trialLink } = await import(
     new URL("trial-link.mjs", url)
   );
   const { publicActionStep } = await import(new URL("action.mjs", url));
@@ -96,6 +96,11 @@ export async function checkTrial(py, evaluate, url, before, after) {
     ]);
     assert.deepEqual(preview.added, []);
     assert.deepEqual(preview.policy, { required: [], tags: [] });
+    assert.deepEqual(trialInputs(preview), {
+      project: "demo",
+      previous: "1.0",
+      candidate: "1.1",
+    });
     const base = "https://example.org/tools/pypi.html?irrelevant=1#previous";
     assert.equal(
       trialLink(preview, base).href,
@@ -132,6 +137,16 @@ export async function checkTrial(py, evaluate, url, before, after) {
       requireTag: "PY3-none-any",
     });
     assert.deepEqual(checked.manifest, filtered.manifest);
+    const dispatch = trialInputs(checked);
+    assert.deepEqual(dispatch, {
+      project: "demo",
+      previous: "1.0",
+      candidate: "1.1",
+      tag: "py3-none-any",
+      required_path: path,
+      required_tag: "py3-none-any",
+    });
+    assert.deepEqual(JSON.parse(JSON.stringify(dispatch)), dispatch);
     const link = trialLink(checked, base);
     assert.deepEqual(fieldsFromLink(link.hash), [
       "demo",

@@ -8,7 +8,7 @@
 
 Start with [eight missing type stubs in MLX](https://miriyaladhanwinn.github.io/wheelwitness/#mlx), then switch to the repaired wheel. The public examples are saved reports. **My wheels** runs the released Python checker on your device and generates a report-only CI step. Your files stay in the browser. [Privacy and limits](https://miriyaladhanwinn.github.io/wheelwitness/about.html)
 
-**Already publish to PyPI?** [Compare two public versions](https://miriyaladhanwinn.github.io/wheelwitness/pypi.html). Preview tags, require a file or platform and check the wheels. Share the inputs or copy a GitHub Actions step for your next build. You can also [try it in a fork](https://github.com/miriyaladhanwinn/wheelwitness/blob/main/demo/pypi-trial.md#run-in-a-fork).
+**Already publish to PyPI?** [Compare two public versions](https://miriyaladhanwinn.github.io/wheelwitness/pypi.html). Preview tags, require a file or platform and check the wheels. For your next build, copy a GitHub Actions step. To [repeat the same check in a fork](https://github.com/miriyaladhanwinn/wheelwitness/blob/main/demo/pypi-trial.md#repeat-a-browser-check), save the workflow inputs and keep a run history with the result and file hashes.
 
 A build matrix can finish green even when a job disappears. If last week's release included a Linux ARM64 wheel and today's build produces only Windows, checking the Windows pair alone misses the gap.
 

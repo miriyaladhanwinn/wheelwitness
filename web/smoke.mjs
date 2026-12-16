@@ -299,6 +299,25 @@ try {
   assert.match(await el("findings").innerText(), /entry-point-removed/);
   assert.match(await el("findings").innerText(), /required-path-missing/);
   assert.match(await el("findings").innerText(), /required-tag-missing/);
+  await page.locator("#repeatTrial summary").click();
+  const fields = {
+    project: "demo",
+    previous: "1.0",
+    candidate: "1.1",
+    required_path: "demo/missing.txt",
+    required_tag: "cp312-cp312-win_amd64",
+  };
+  assert.deepEqual(JSON.parse(await el("trialFields").textContent()), fields);
+  const savedEvent = page.waitForEvent("download");
+  await click("saveTrial");
+  const saved = await savedEvent;
+  assert.equal(saved.suggestedFilename(), "wheelwitness-trial.json");
+  assert.deepEqual(
+    JSON.parse(await readFile(await saved.path(), "utf8")),
+    fields,
+  );
+  assert.equal(pypiRequests.length, 4);
+  await noOverflow();
   await page.locator("#ci summary").click();
   const action = await el("snippet").innerText();
   assert.match(action, /pypi-baseline: "demo==1\.1"/);
@@ -345,6 +364,8 @@ try {
   assert.equal(pypiRequests.length, 4);
   await noOverflow();
   await el("after").fill("1.0");
+  assert.equal(await el("trialFields").textContent(), "");
+  assert.equal(await el("repeatTrial").getAttribute("open"), null);
   assert.equal(await el("snippet").textContent(), "");
   assert.equal(await el("toml").textContent(), "");
   assert.equal(await el("useConfig").isChecked(), false);

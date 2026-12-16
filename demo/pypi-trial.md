@@ -24,7 +24,7 @@ Requirements apply during file inspection. To check an expected platform, leave 
 1. [Fork WheelWitness](https://github.com/miriyaladhanwinn/wheelwitness/fork) if you want an editable copy with its own Actions history. A fork is optional. The [browser](https://miriyaladhanwinn.github.io/wheelwitness/#local) accepts local wheel files directly.
 2. In **your fork**, open **Actions** and enable workflows if prompted. Select **Try two public PyPI releases** and then **Run workflow** on `main`. The [workflow source](../.github/workflows/trial.yml) uses read-only repository permissions and requires no user-supplied token.
 3. Start with the defaults, or use one of the cases below. For your own package, enter its public project name and two different, explicit versions. Leave optional fields blank unless your policy needs them.
-4. Open the completed run’s **Summary**. A green workflow can contain a **FAIL** decision in report-only mode. Invalid input still fails the job. The `public-wheel-inputs` artifact contains `manifest.json` for seven days, without the wheels.
+4. Open the completed run’s **Summary**. A green workflow can contain a **FAIL** decision in report-only mode. Invalid input still fails the job. Download the `public-wheel-inputs` artifact within seven days for the [three result files](#repeat-a-browser-check). The workflow never uploads the wheels.
 
 | Project | Previous | Candidate | Optional fields | Expected result on the checked artifacts |
 |---|---|---|---|---|
@@ -36,6 +36,36 @@ Requirements apply during file inspection. To check an expected platform, leave 
 A **tag filter** selects wheels that advertise one exact expanded tag on both sides. It can reduce download size. A **required tag** checks the candidate’s coverage. To diagnose a missing build, leave the filter empty and set `required_tag`. Filtering out every wheel on one side gives an input error. A compressed wheel retains all its advertised tags, even when selected by just one.
 
 See example runs for [packaging](https://github.com/miriyaladhanwinn/wheelwitness/actions/runs/49132048870), [MLX with missing stubs](https://github.com/miriyaladhanwinn/wheelwitness/actions/runs/49132052378) and [the restored wheel](https://github.com/miriyaladhanwinn/wheelwitness/actions/runs/49132055822). All three workflows finished successfully. Their underlying policy exit codes were 0, 1 and 0.
+
+### Repeat a browser check
+
+Use this when you want to keep a comparison with your project's run history. For a one-time inspection you can stay in the browser.
+
+1. Open the [typing marker check](https://miriyaladhanwinn.github.io/wheelwitness/pypi.html#project=packaging&before=25.0&after=26.0&path=packaging%2Fpy.typed) or enter your own **public** project and two versions. Select **Preview tags**, then **Check wheel contents**.
+2. Open **Repeat this comparison in your fork**. Review the fields and choose **Save workflow inputs**. The file contains the project, exact versions and any filter, required path or required tag. Keep private information out of all fields. Saving the file sends nothing to GitHub.
+3. Follow the [fork setup](#run-in-a-fork) above. Use the current `main` branch. If you already have a fork, check that it includes the current trial workflow. Either enter the saved fields in the GitHub form or use the [GitHub CLI](https://cli.github.com/manual/gh_workflow_run) from the download folder. Replace `OWNER` with your own account. Running the command starts a public workflow in that fork.
+
+In Bash, use
+
+```sh
+gh workflow run trial.yml --repo OWNER/wheelwitness --json < wheelwitness-trial.json
+```
+
+In PowerShell 7, use
+
+```powershell
+Get-Content -Raw -Encoding utf8 ./wheelwitness-trial.json | gh workflow run trial.yml --repo OWNER/wheelwitness --json
+```
+
+The **public-wheel-inputs** artifact has three files.
+
+| File | What to check |
+|---|---|
+| `wheelwitness-trial.json` | The workflow inputs. For a later release, update the two version strings and review your requirements before running it again. |
+| `manifest.json` | The selected filenames, sizes and SHA-256 hashes. PyPI can change which files it lists. Compare these with the browser manifest before comparing results. |
+| `report.json` | The complete decision, findings and wheel coverage. Read `gate` even when the workflow is green. |
+
+The typing marker example should pass. The [missing template example](#check-a-file-absent-in-both-versions) should fail with `required-path-missing`. If a result surprised you, [describe what you expected](https://github.com/miriyaladhanwinn/wheelwitness/issues/new?template=release_trial.md) and include only public details you want to share.
 
 ## Run locally
 

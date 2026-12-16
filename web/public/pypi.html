@@ -154,13 +154,16 @@
             </button>
             <span
               >Reads public release metadata from PyPI. The first check loads
-              about 13 MiB of Python from this site.</span
+              Python from this site (about 13 MiB before compression).</span
             >
           </div>
         </form>
       </section>
       <p id="progress" role="status" aria-live="polite"></p>
-      <button id="cancel" class="clear" hidden>Cancel</button>
+      <div id="activity" hidden>
+        <span id="elapsed" role="timer" aria-live="off"></span>
+        <button id="cancel" class="clear">Cancel</button>
+      </div>
       <section id="overview" class="panel" hidden aria-labelledby="release">
         <div class="head">
           <h2 id="release" tabindex="-1"></h2>

@@ -1,22 +1,14 @@
-import { loadPyodide } from "./runtime/pyodide.mjs";
-import { initEngine } from "./engine.mjs";
+import { loadEngine } from "./runtime-loader.mjs";
 import { initTrial, lookup, inspect } from "./trial.mjs";
-
-async function loadArchive(name) {
-  const response = await fetch("./runtime/" + name + ".zip");
-  if (!response.ok) throw Error("Could not load the browser runtime.");
-  return new Uint8Array(await response.arrayBuffer());
-}
 
 let py, evaluate, preview;
 self.onmessage = async ({ data }) => {
   try {
     if (data.inputs) {
-      py = await loadPyodide({
-        indexURL: new URL("./runtime/", import.meta.url).href,
-      });
-      evaluate = await initEngine(py, loadArchive);
-      const request = await initTrial(py, await loadArchive("trial"));
+      const runtime = await loadEngine({ publicTrial: true });
+      ({ py, evaluate } = runtime);
+      const request = await initTrial(py, runtime.trial);
+      self.postMessage({ progress: "Checking the two public PyPI releases…" });
       preview = await lookup(request, data.inputs);
       self.postMessage({ preview });
     } else if (data.inspect && preview) {

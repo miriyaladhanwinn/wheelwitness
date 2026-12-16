@@ -31,6 +31,39 @@ try {
       "Page overflows viewport",
     );
   };
+  const idle = async () => {
+    assert.equal(await el("cancel").isVisible(), false);
+    assert.equal(await el("elapsed").textContent(), "");
+  };
+  // Hold exactly one runtime file so even fast runners exercise cancellation.
+  // Retry the same inputs after releasing it. No external services are used.
+  const cancelStartup = async (button, archive, retry, message) => {
+    const gate = Promise.withResolvers();
+    await context.route(
+      "**/runtime/" + archive + ".zip",
+      async (route) => {
+        await gate.promise;
+        await route.continue().catch(() => {}); // The worker was terminated.
+      },
+      { times: 1 },
+    );
+    try {
+      await click(button);
+      await expectText("progress", "Starting Python in your browser…");
+      await el("elapsed")
+        .filter({ hasText: /[1-9]\d*s elapsed/ })
+        .waitFor();
+      assert.equal(await el(retry).isDisabled(), true);
+      await noOverflow();
+      await click("cancel");
+      await expectText("progress", message);
+      await idle();
+      assert.equal(await el(retry).isEnabled(), true);
+      assert.equal(await page.locator(":focus").getAttribute("id"), retry);
+    } finally {
+      gate.resolve();
+    }
+  };
   page.on("pageerror", (error) => errors.push(error.message));
   page.on("console", (message) => {
     if (message.type() === "error") errors.push(message.text());
@@ -107,13 +140,23 @@ try {
   assert.equal(await page.evaluate(() => window.scrollY), 0);
   await click("compare");
   await expectText("progress", "Choose wheels for both releases.");
-  await click("demo");
+  await idle();
+  await cancelStartup(
+    "demo",
+    "wheelwitness",
+    "compare",
+    "Cancelled. Your file selections and checks are unchanged.",
+  );
+  await expectText("oldName", "demo-1.0-py3-none-any.whl");
+  await expectText("newName", "demo-1.1-py3-none-any.whl");
+  await click("compare");
   const completed = async () => {
     await page
       .locator('#report:not([hidden]), #progress[data-error="true"]')
       .first()
       .waitFor({ timeout: 60000 });
     assert.equal(await el("progress").innerText(), "", errors.join("\n"));
+    await idle();
   };
   await completed();
   await expectText("title", "demo 1.0 → 1.1");
@@ -272,8 +315,20 @@ try {
   assert.equal(await el("requireTag").inputValue(), "cp312-cp312-win_amd64");
   assert.equal(await el("project").inputValue(), "demo");
   assert.deepEqual(pypiRequests, []);
+  assert.ok(
+    ![...requested].some((path) => path.endsWith("/runtime/trial.zip")),
+  );
+  await cancelStartup(
+    "preview",
+    "trial",
+    "preview",
+    "Cancelled. No comparison was saved.",
+  );
+  assert.deepEqual(pypiRequests, []);
+  assert.equal(await el("path").inputValue(), "demo/missing.txt");
   await click("preview");
   await el("overview").waitFor({ timeout: 60000 });
+  await idle();
   await expectText("count", "1 → 1");
   await expectText("shared", "1");
   assert.deepEqual([...pypiRequests].sort(), [
@@ -373,6 +428,7 @@ try {
   assert.equal(await el("report").isVisible(), false);
   await click("preview");
   await expectText("progress", "Choose two different versions");
+  await idle();
   await page.locator('[data-pick="packaging"]').click();
   assert.equal(await el("path").inputValue(), "");
   assert.equal(await el("requireTag").inputValue(), "");

@@ -1,6 +1,7 @@
 import { argumentsFor } from "./engine.mjs";
 import { actionStep } from "./action.mjs";
 import { clearStep, offerStep } from "./step-panel.mjs";
+import { startActivity, stopActivity } from "./activity.mjs";
 
 const byId = (id) => document.getElementById(id);
 const element = (tag, text, style) => {
@@ -63,6 +64,7 @@ function status(message = "", error = false) {
 }
 
 function stopWork() {
+  stopActivity();
   fetchController?.abort();
   fetchController = undefined;
   clearTimeout(timer);
@@ -318,6 +320,9 @@ for (const button of caseButtons)
     location.hash = button.dataset.case;
   };
 window.addEventListener("hashchange", navigate);
+window.addEventListener("pagehide", () => {
+  if (job || fetchController) invalidate();
+});
 for (const button of filterButtons) {
   button.onclick = () => {
     filter = button.dataset.filter;
@@ -411,14 +416,14 @@ function compare() {
   };
   try {
     argumentsFor(config);
-    job = new Worker(new URL("./worker.mjs", import.meta.url), {
+    const worker = new Worker(new URL("./worker.mjs", import.meta.url), {
       type: "module",
     });
+    job = worker;
     byId("compare").disabled = true;
     byId("demo").disabled = true;
-    status(
-      "Loading the browser runtime… The first run downloads about 13 MiB.",
-    );
+    status("Loading the wheel checker… The first run may take a moment.");
+    startActivity();
     timer = setTimeout(() => {
       stopWork();
       status(
@@ -426,8 +431,9 @@ function compare() {
         true,
       );
     }, 120000);
-    job.onmessage = ({ data }) => {
-      if (data.ready) return status("Comparing wheels in your browser…");
+    worker.onmessage = ({ data }) => {
+      if (job !== worker) return;
+      if (data.progress) return status(data.progress);
       stopWork();
       if (data.error) status(data.error, true);
       else {
@@ -436,26 +442,35 @@ function compare() {
           offerStep((file) => actionStep(config, file), config);
       }
     };
-    job.onerror = () => {
+    worker.onerror = () => {
+      if (job !== worker) return;
       stopWork();
       status(
         "Could not start the browser engine. Check your connection and WebAssembly support or use the CLI.",
         true,
       );
     };
-    job.postMessage(config);
+    worker.postMessage(config);
   } catch (e) {
     stopWork();
     status(e.message, true);
   }
 }
 byId("compare").onclick = compare;
+byId("cancel").onclick = () => {
+  const retry = fetchController ? "demo" : "compare";
+  invalidate();
+  status("Cancelled. Your file selections and checks are unchanged.");
+  byId(retry).focus();
+};
 byId("demo").onclick = async () => {
   invalidate();
   const controller = new AbortController();
   fetchController = controller;
   byId("demo").disabled = true;
+  byId("compare").disabled = true;
   status("Opening two small, synthetic wheels…");
+  startActivity();
   try {
     const files = await Promise.all(
       ["1.0", "1.1"].map(async (version) => {

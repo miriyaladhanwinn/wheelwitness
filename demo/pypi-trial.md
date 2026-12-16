@@ -6,12 +6,29 @@ For unpublished or sensitive builds, use the [local CLI](../README.md#quick-star
 
 ## Try it in a browser
 
-1. Open the [public trial](https://miriyaladhanwinn.github.io/wheelwitness/pypi.html). Enter a public package and two exact versions, or start with [MLX on macOS ARM64](https://miriyaladhanwinn.github.io/wheelwitness/pypi.html#project=mlx&before=0.31.2&after=0.32.0&tag=cp312-cp312-macosx_15_0_arm64). Opening a link only fills in the form.
-2. Select **Preview tags** to send the project and versions to PyPI. This loads the browser runtime and checks advertised filenames. Review any removed tags and the download size. **Save manifest** records the selected file URLs, byte counts and hashes. **Copy trial link** shares only the inputs. PyPI metadata can change.
+1. Open the [public trial](https://miriyaladhanwinn.github.io/wheelwitness/pypi.html). Enter your public package name or start with [MLX on macOS ARM64](https://miriyaladhanwinn.github.io/wheelwitness/pypi.html#project=mlx&before=0.31.2&after=0.32.0&tag=cp312-cp312-macosx_15_0_arm64). Opening a link only fills in the form.
+2. Select **Preview latest two** to look up a pair, or enter two versions and select **Preview tags** to use those exact releases. Both buttons load Python in your browser and read public metadata from PyPI. Review the version fields, tag changes and download size. **Save manifest** records the selected file URLs, byte counts and hashes. **Copy trial link** shares only the inputs. PyPI metadata can change.
 3. Choose **Check wheel contents** to download the selected wheels from files.pythonhosted.org. The browser verifies every file against the manifest and runs the matrix checks, including any requirements you supplied. Download the JSON report or change the versions and repeat. The MLX example should show eight missing stubs. Try **MLX repaired** to check the next version.
 4. Open **Check your next build with GitHub Actions** to copy a report-only step. It uses the selected candidate as the public baseline for your next build and keeps your explicit requirements. Put only that new release's wheels in `dist/` and run the step after your build. Change the pinned version after publishing. A shared tag filter restricts both releases in the browser and only the public download in the Action.
 
 The browser accepts 128 wheels and 128 MiB combined for file inspection. A large release can still be useful for a tag preview. Try a shared tag to compare fewer files. The [saved Autobahn report](https://miriyaladhanwinn.github.io/wheelwitness/#autobahn-abi) focuses on Linux ARM64. The unfiltered PyPI trial includes other platforms as well.
+
+### How the latest pair is chosen
+
+**Preview latest two** makes one extra request to the [PyPI Index API](https://docs.pypi.org/api/index-api/) for the project you entered. WheelWitness orders distinct versions using [Python packaging rules](https://packaging.python.org/en/latest/specifications/version-specifiers/). For example, 1.10 follows 1.9. It picks the two highest stable versions with at least one wheel available. This includes post-releases and skips prereleases, development builds, local versions, yanked files and source-only releases.
+
+The lookup uses all platforms before applying your shared tag filter. If a platform is missing, clear the filter to see the change. You can always enter versions manually, including prereleases. Use **Preview tags** for a remembered pair or when the project index exceeds 4 MiB.
+
+On success, the two version fields show the selected pair. Links, workflow inputs and the generated Action step always use exact versions. Opening a shared link next month will still select the original pair. To see newer releases, select **Preview latest two** again.
+
+### Review an intentional Python support change
+
+The [packaging changelog](https://packaging.pypa.io/en/stable/changelog.html) records the end of Python 3.9 support in 26.4. Choose **Preview tags** and then **Check wheel contents** for each of these links. Both compare the same two wheels.
+
+1. [Check 26.3 against 26.4 with the default samples](https://miriyaladhanwinn.github.io/wheelwitness/pypi.html#project=packaging&before=26.3&after=26.4). The wheel tag stays `py3-none-any`, but `Requires-Python` changes from `>=3.9` to `>=3.10`. The check fails because the candidate drops the 3.9.0 sample.
+2. [Check only 3.10 and 3.11](https://miriyaladhanwinn.github.io/wheelwitness/pypi.html#project=packaging&before=26.3&after=26.4&python=3.10.0+3.11.0). The gate passes for these two samples. The `python-spec-changed` warning still shows the change.
+
+Choose samples based on the versions you promise to support. In **Check specific Python versions**, enter up to 16 versions separated by spaces. `3.11` means `3.11.0`. You can also enter patch versions. Leave the field blank for the default samples from 3.8.0 through 3.15.0. This check looks for lost support in matching wheels. It cannot prove that a wheel installs or runs on those interpreters.
 
 ### Check a file absent in both versions
 
@@ -45,6 +62,8 @@ For your own release, enter one requirement per line. The browser accepts up to 
 | Project | Previous | Candidate | Optional fields | Expected result on the checked artifacts |
 |---|---|---|---|---|
 | `packaging` | `25.0` | `26.0` | Leave blank | Pass, no monitored changes |
+| `packaging` | `26.3` | `26.4` | Leave blank | Fail, Python 3.9.0 support dropped |
+| `packaging` | `26.3` | `26.4` | Set `python_targets` to `3.10.0 3.11.0` | Pass with a Python requirement warning |
 | `mlx` | `0.31.2` | `0.32.0` | Set `tag` to `cp312-cp312-macosx_15_0_arm64` | Eight missing type stubs |
 | `mlx` | `0.31.2` | `0.32.1` | Use the same tag | Pass, all eight restored |
 | `ThreeWToolkit` | `3.3.0` | `3.4.0` | Set `required_path` to `ThreeWToolkit/reports/html/report_template.html` | The required template is absent from the candidate |
@@ -58,7 +77,7 @@ See example runs for [packaging](https://github.com/miriyaladhanwinn/wheelwitnes
 Use this when you want to keep a comparison with your project's run history. For a one-time inspection you can stay in the browser. With multiple files or tags, use the JSON download and GitHub CLI below so each line reaches the workflow intact.
 
 1. Open the [typing marker check](https://miriyaladhanwinn.github.io/wheelwitness/pypi.html#project=packaging&before=25.0&after=26.0&path=packaging%2Fpy.typed) or enter your own **public** project and two versions. Select **Preview tags**, then **Check wheel contents**.
-2. Open **Repeat this comparison in your fork**. Review the fields and choose **Save workflow inputs**. The file contains the project, exact versions and any filter, required path or required tag. Keep private information out of all fields. Saving the file sends nothing to GitHub.
+2. Open **Repeat this comparison in your fork**. Review the fields and choose **Save workflow inputs**. The file contains the project, exact versions and any tag filter, required files, required tags or Python samples you supplied. Keep private information out of all fields. Saving the file sends nothing to GitHub.
 3. Follow the [fork setup](#run-in-a-fork) above. Use the current `main` branch. If you already have a fork, check that it includes the current trial workflow. Either enter the saved fields in the GitHub form or use the [GitHub CLI](https://cli.github.com/manual/gh_workflow_run) from the download folder. Replace `OWNER` with your own account. Running the command starts a public workflow in that fork.
 
 In Bash, use

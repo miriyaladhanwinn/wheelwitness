@@ -29,6 +29,10 @@ on:
         description: Optional public tags, one per line via JSON. Saved in the trial artifact.
         required: false
         type: string
+      python_targets:
+        description: Optional space-separated Python versions to sample instead of the defaults.
+        required: false
+        type: string
 
 permissions:
   contents: read
@@ -63,6 +67,7 @@ jobs:
           candidate: trial/candidate
           required-paths: ${{ inputs.required_path }}
           required-tags: ${{ inputs.required_tag }}
+          python-targets: ${{ inputs.python_targets }}
           report-only: "true"
           save-report: "true"
       - name: Save the public inputs and the same comparison shown in the summary
@@ -76,7 +81,7 @@ jobs:
           from pathlib import Path
 
           fields = json.loads(os.environ["TRIAL_INPUTS"])
-          keys = ("project", "previous", "candidate", "tag", "required_path", "required_tag")
+          keys = ("project", "previous", "candidate", "tag", "required_path", "required_tag", "python_targets")
           trial = {key: fields[key] for key in keys if fields.get(key)}
           data = Path(os.environ["REPORT"]).read_bytes()
           gate = json.loads(data)["gate"]
@@ -101,7 +106,7 @@ jobs:
               echo "A tag filter limited the selected wheels. Omit the filter for release-wide tag coverage."
             fi
             echo "Download **public-wheel-inputs** for the report, SHA-256 manifest and reusable workflow inputs."
-            echo "Review the files before sharing. The workflow inputs include any required path or tag."
+            echo "Review the files before sharing. The workflow inputs include any required files, tags and selected Python versions."
           } >> "$GITHUB_STEP_SUMMARY"
       - name: Keep the three public records without redistributing wheels
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

@@ -8,7 +8,7 @@
 
 Start with [eight missing type stubs in MLX](https://miriyaladhanwinn.github.io/wheelwitness/#mlx), then switch to the repaired wheel. The public examples are saved reports. **My wheels** runs the released Python checker on your device and generates a report-only CI step. Your files stay in the browser. [Privacy and limits](https://miriyaladhanwinn.github.io/wheelwitness/about.html)
 
-**Already publish to PyPI?** [Compare two public versions](https://miriyaladhanwinn.github.io/wheelwitness/pypi.html). Preview tags, require a file or platform and check the wheels. For your next build, copy a GitHub Actions step. To [repeat the same check in a fork](https://github.com/miriyaladhanwinn/wheelwitness/blob/main/demo/pypi-trial.md#repeat-a-browser-check), save the workflow inputs and keep a run history with the result and file hashes.
+**Already publish to PyPI?** [Enter your package name](https://miriyaladhanwinn.github.io/wheelwitness/pypi.html) and select **Preview latest two** to compare the two highest stable versions with wheels. Check the tags, then choose whether to inspect the files. Copy a GitHub Actions step for your next build or [repeat this comparison in a fork](https://github.com/miriyaladhanwinn/wheelwitness/blob/main/demo/pypi-trial.md#repeat-a-browser-check). Shared links and saved workflow inputs keep the exact versions you checked.
 
 A build matrix can finish green even when a job disappears. If last week's release included a Linux ARM64 wheel and today's build produces only Windows, checking the Windows pair alone misses the gap.
 
@@ -177,7 +177,7 @@ Open the job summary to see the findings. `steps.wheels.outputs.exit-code` keeps
 
 Warnings include a changed Python specifier, entry-point destination or dependency expression, removed ordinary file, generated asset rotation, non-increasing version and stale waiver. Use `--strict` to make unwaived warnings block a release too.
 
-- The default Python samples are 3.8.0 through 3.15.0. Repeat `--python MAJOR.MINOR.PATCH` for patch-specific support.
+- The default Python samples are 3.8.0 through 3.15.0. Repeat `--python MAJOR.MINOR.PATCH` for patch-specific support. [See how an intentional support change affects two policies](https://github.com/miriyaladhanwinn/wheelwitness/blob/main/demo/pypi-trial.md#review-an-intentional-python-support-change).
 - `--quiet` prints only blocking findings and a text summary. Use `--format markdown` for review or `--format json` for structured output. `--output FILE` writes a full report to a new path and cannot be combined with `--quiet`.
 - Matching JS/CSS hash rotations under `assets/` are grouped only when logical name and extension match one-to-one. Use `--show-asset-paths` to see every removal.
 - Reports omit direct dependency URLs. Installed paths, entry-point destinations and waiver reasons can be sensitive. Review reports before sharing.

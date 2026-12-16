@@ -9,13 +9,20 @@ from packaging.utils import canonicalize_name, parse_wheel_filename
 from packaging.version import Version
 
 
-def validate_baseline(project: str, before: str, tag: str) -> tuple[str, Version, str]:
-    if len(project) > 200 or len(before) > 128 or len(tag) > 255:
+def validate_project(project: str, tag: str) -> tuple[str, str]:
+    if len(project) > 200 or len(tag) > 255:
         raise ValueError("Project, version or tag is too long")
     project = canonicalize_name(project, validate=True)
     if tag and not re.fullmatch("[a-z0-9_]+-[a-z0-9_]+-[a-z0-9_]+", tag, re.IGNORECASE | re.ASCII):
         raise ValueError("Use one expanded interpreter-abi-platform tag or omit --tag")
-    return project, Version(before), tag.lower()
+    return project, tag.lower()
+
+
+def validate_baseline(project: str, before: str, tag: str) -> tuple[str, Version, str]:
+    if len(before) > 128:
+        raise ValueError("Project, version or tag is too long")
+    project, tag = validate_project(project, tag)
+    return project, Version(before), tag
 
 
 def validate(project: str, before: str, after: str, tag: str) -> tuple[str, Version, Version, str]:

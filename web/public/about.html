@@ -80,7 +80,10 @@
           The separate <a href="./pypi.html">PyPI page</a> has no local file
           picker. Opening it or filling in an example makes no request to PyPI.
           <strong>Preview tags</strong> sends the public project and versions to
-          pypi.org. Only <strong>Check wheel contents</strong> requests selected
+          pypi.org. <strong>Preview latest two</strong> first requests the
+          project's public file index from pypi.org to find two stable versions.
+          The index is limited to 4 MiB. Enter the versions yourself for larger
+          projects. Only <strong>Check wheel contents</strong> requests selected
           files from files.pythonhosted.org. Both hosts receive normal request
           information. The browser checks the file sizes and SHA-256 hashes
           against the current index. These checks do not establish publisher
@@ -88,15 +91,16 @@
         </p>
         <p>
           Use public values only. A copied trial link includes the project, both
-          versions, any tag filter, required files and required tags in its URL
-          fragment. Your browser keeps the requirements out of requests to PyPI.
-          Anyone with the link can read those fields. Links do not contain the
-          results. The file manifest records what PyPI listed when you ran the
-          preview. The generated Action step uses the selected candidate as the
-          public baseline and includes any requirements. Review it before adding
-          it to a workflow. Wheel inspection uses the same browser size limits
-          and starts a fresh two-minute timeout. Editing the inputs or leaving
-          the page ends the trial.
+          versions, any tag filter, required files, required tags and selected
+          Python versions in its URL fragment. Your browser keeps the
+          requirements out of requests to PyPI. Anyone with the link can read
+          those fields. Links do not contain the results. The file manifest
+          records what PyPI listed when you ran the preview. The generated
+          Action step uses the selected candidate as the public baseline and
+          includes any requirements. Review it before adding it to a workflow.
+          Wheel inspection uses the same browser size limits and starts a fresh
+          two-minute timeout. Editing the inputs or leaving the page ends the
+          trial.
         </p>
         <p>
           <strong>Save workflow inputs</strong> downloads a JSON file with the

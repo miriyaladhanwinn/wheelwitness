@@ -38,6 +38,7 @@ const examples = {
 };
 const presets = document.querySelectorAll("[data-pick]");
 let job, timeout, metadata, report;
+let previewButton = byId("preview");
 
 function status(message = "", failed = false) {
   put("progress", message);
@@ -48,6 +49,7 @@ function finish() {
   clearTimeout(timeout);
   stopActivity();
   byId("preview").disabled = false;
+  byId("recent").disabled = false;
   byId("inspect").disabled = false;
 }
 
@@ -67,6 +69,10 @@ function invalidate() {
   byId("repeatTrial").open = false;
   put("trialFields", "");
   byId("overview").hidden = byId("report").hidden = true;
+  highlightSelection();
+}
+
+function highlightSelection() {
   const fields = values();
   put("tagNote", fields.tag ? " · Active" : "");
   put("policyNote", fields.path || fields.requireTag ? " · Active" : "");
@@ -115,7 +121,7 @@ function fail(message) {
 function busy(message) {
   status(message);
   startActivity();
-  byId("preview").disabled = byId("inspect").disabled = true;
+  for (const id of ["preview", "recent", "inspect"]) byId(id).disabled = true;
   timeout = setTimeout(
     () =>
       fail(
@@ -263,6 +269,9 @@ function findings(result) {
 
 byId("query").onsubmit = (event) => {
   event.preventDefault();
+  const recent = event.submitter === byId("recent");
+  if (recent && !byId("project").reportValidity()) return;
+  previewButton = recent ? byId("recent") : byId("preview");
   invalidate();
   busy("Loading the wheel checker… The first run may take a moment.");
   try {
@@ -282,6 +291,11 @@ byId("query").onsubmit = (event) => {
       if (data.error) return fail(data.error);
       if (data.preview) {
         metadata = data.preview;
+        if (recent) {
+          byId("before").value = metadata.manifest.previous.version;
+          byId("after").value = metadata.manifest.candidate.version;
+          highlightSelection();
+        }
         summary(metadata);
         if (metadata.limit) terminate();
         return;
@@ -297,7 +311,7 @@ byId("query").onsubmit = (event) => {
       );
       findings(report);
     };
-    worker.postMessage({ inputs: values() });
+    worker.postMessage({ inputs: values(), recent });
   } catch {
     fail("This browser could not start the trial. Try the local helper.");
   }
@@ -310,7 +324,7 @@ byId("inspect").onclick = () => {
 byId("cancel").onclick = () => {
   invalidate();
   status("Cancelled. No comparison was saved.");
-  byId("preview").focus();
+  previewButton.focus();
 };
 byId("query").oninput = invalidate;
 for (const button of presets)

@@ -6,8 +6,12 @@ import json
 import unicodedata
 from collections import Counter
 
-from packaging.utils import parse_wheel_filename
-from pypi_manifest import index_url, parse_release, validate
+from packaging.utils import (
+    InvalidWheelFilename,
+    canonicalize_name,
+    parse_wheel_filename,
+)
+from pypi_manifest import index_url, parse_release, validate, validate_project
 
 from wheelwitness.matrix import SIMPLE_TAG
 from wheelwitness.reader import _safe_path
@@ -40,6 +44,47 @@ def trial_policy(paths: str, required_tags: str, selected: str) -> dict:
         if selected and selected != required_tag.lower():
             raise ValueError("Clear the shared tag filter to check a different required tag.")
     return {"required": required, "tags": list(dict.fromkeys(tag.lower() for tag in tags))}
+
+
+def trial_versions(raw: str, response: str | None = None) -> str:
+    """Resolve a public project to an exact pair without trusting any index URLs."""
+    try:
+        fields = json.loads(raw)
+        project, tag = validate_project(fields["project"], fields.get("tag", ""))
+        trial_policy(fields.get("path", ""), fields.get("requireTag", ""), tag)
+        if response is None:
+            return json.dumps({"url": f"https://pypi.org/simple/{project}/"})
+
+        index = json.loads(response)
+        if canonicalize_name(index["name"], validate=True) != project:
+            raise ValueError("PyPI returned a different project.")
+        if not isinstance(index["files"], list):
+            raise TypeError("Invalid file list")
+        versions = set()
+        for file in index["files"]:
+            name = file["filename"]
+            if not name.endswith(".whl") or file.get("yanked", False) is not False:
+                continue
+            if len(name) > 255:
+                continue
+            try:
+                dist, version, _, _ = parse_wheel_filename(name)
+            except InvalidWheelFilename:
+                # Old indexes can contain filenames that predate current rules.
+                continue
+            if dist != project:
+                raise ValueError("Unexpected project in the PyPI wheel list.")
+            if not version.is_prerelease and version.local is None:
+                versions.add(version)
+        if len(versions) < 2:
+            raise ValueError("Found fewer than two stable releases with wheels. Enter exact versions instead.")
+        # Do not restrict discovery to a platform. A removed build must stay visible.
+        old, new = sorted(versions)[-2:]
+        return json.dumps({"before": str(old), "after": str(new)})
+    except (KeyError, TypeError, AttributeError, json.JSONDecodeError):
+        return json.dumps({"error": "Could not read the PyPI project index. Enter exact versions instead."})
+    except ValueError as error:
+        return json.dumps({"error": str(error)[:400]})
 
 
 def trial_request(raw: str, previous: str = "", candidate: str = "") -> str:

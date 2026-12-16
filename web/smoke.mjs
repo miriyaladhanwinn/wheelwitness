@@ -442,6 +442,55 @@ try {
   assert.equal(await el("path").inputValue(), "");
   assert.equal(await el("requireTag").inputValue(), "");
   assert.equal(pypiRequests.length, 4);
+  // An explicit latest-pair request can start with just a package name.
+  // It must not fetch wheels, use index file URLs, or leave floating references.
+  const simple = "https://pypi.org/simple/demo/";
+  const releases = [
+    { filename: "demo-1.1-py3-none-any.whl" },
+    { filename: "demo-1.0-py3-none-any.whl" },
+    { filename: "demo-1.2rc1-py3-none-any.whl" },
+    { filename: "demo-1.3-py3-none-any.whl", yanked: true },
+  ];
+  publicFiles.set(simple, JSON.stringify({ name: "Demo", files: releases }));
+  await el("project").fill("Demo");
+  await el("before").fill("");
+  await el("after").fill("");
+  assert.equal(pypiRequests.length, 4);
+  await click("recent");
+  await el("overview").waitFor({ timeout: 60000 });
+  await idle();
+  await expectText("release", "demo 1.0 → 1.1");
+  assert.equal(await el("before").inputValue(), "1.0");
+  assert.equal(await el("after").inputValue(), "1.1");
+  assert.equal(pypiRequests[4], simple);
+  assert.deepEqual(pypiRequests.slice(5).sort(), [
+    index + "1.0/json",
+    index + "1.1/json",
+  ]);
+  await click("share");
+  await expectText(
+    "shareStatus",
+    "Copied a link to these inputs. Opening it does not contact PyPI.",
+  );
+  assert.equal(
+    await page.evaluate(() => navigator.clipboard.readText()),
+    comparison,
+  );
+  await noOverflow();
+  publicFiles.set(
+    simple,
+    JSON.stringify({ name: "demo", files: releases.slice(0, 1) }),
+  );
+  await click("recent");
+  await expectText(
+    "progress",
+    "Found fewer than two stable releases with wheels. Enter exact versions instead.",
+  );
+  await idle();
+  assert.equal(await el("overview").isVisible(), false);
+  assert.equal(await el("before").inputValue(), "1.0");
+  assert.equal(await el("after").inputValue(), "1.1");
+  assert.deepEqual(pypiRequests.slice(7), [simple]);
   assert.deepEqual(errors, []);
   console.log(
     "Passed examples, filters, local worker, report export, matrix repair, viewport, privacy and licenses.",

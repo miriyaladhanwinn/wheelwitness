@@ -80,7 +80,10 @@
           The separate <a href="./pypi.html">PyPI page</a> has no local file
           picker. Opening it or filling in an example makes no request to PyPI.
           <strong>Preview tags</strong> sends the public project and versions to
-          pypi.org. Only <strong>Check wheel contents</strong> requests selected
+          pypi.org. <strong>Preview latest two</strong> first requests the
+          project's public file index from pypi.org to find two stable versions.
+          The index is limited to 4 MiB. Enter the versions yourself for larger
+          projects. Only <strong>Check wheel contents</strong> requests selected
           files from files.pythonhosted.org. Both hosts receive normal request
           information. The browser checks the file sizes and SHA-256 hashes
           against the current index. These checks do not establish publisher

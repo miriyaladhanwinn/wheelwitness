@@ -7,12 +7,15 @@ const MiB = 1024 * 1024;
 export async function initTrial(py, contents) {
   py.FS.writeFile("/runtime/trial.zip", contents);
   py.runPython(
-    'import sys\nsys.path.append("/runtime/trial.zip")\nfrom pypi_bridge import trial_request',
+    'import sys\nsys.path.append("/runtime/trial.zip")\nfrom pypi_bridge import trial_request, trial_versions',
   );
-  return py.globals.get("trial_request");
+  return {
+    request: py.globals.get("trial_request"),
+    versions: py.globals.get("trial_versions"),
+  };
 }
 
-async function read(url, origin, limit) {
+async function read(url, origin, limit, index = false) {
   const address = new URL(url);
   if (
     address.origin !== origin ||
@@ -26,6 +29,9 @@ async function read(url, origin, limit) {
     credentials: "omit",
     redirect: "error",
     referrerPolicy: "no-referrer",
+    ...(index && {
+      headers: { Accept: "application/vnd.pypi.simple.v1+json" },
+    }),
   });
   if (!response.ok || !response.body)
     throw Error(
@@ -42,14 +48,28 @@ async function read(url, origin, limit) {
     size += value.byteLength;
     if (size > limit) {
       await reader.cancel();
-      throw Error("Download exceeded its size limit. No comparison was made.");
+      throw Error(
+        index
+          ? "The PyPI project index exceeds 4 MiB. Enter two exact versions instead."
+          : "Download exceeded its size limit. No comparison was made.",
+      );
     }
     chunks.push(value);
   }
   return new Blob(chunks);
 }
 
-export async function lookup(request, inputs) {
+export async function recentInputs({ versions }, inputs) {
+  const raw = JSON.stringify(inputs);
+  const plan = JSON.parse(versions(raw));
+  if (plan.error) throw Error(plan.error);
+  const index = await read(plan.url, "https://pypi.org", 4 * MiB, true);
+  const pair = JSON.parse(versions(raw, await index.text()));
+  if (pair.error) throw Error(pair.error);
+  return { ...inputs, before: pair.before, after: pair.after };
+}
+
+export async function lookup({ request }, inputs) {
   const raw = JSON.stringify(inputs);
   const plan = JSON.parse(request(raw));
   if (plan.error) throw Error(plan.error);

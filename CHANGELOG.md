@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- [Preview two public releases from a project name](https://github.com/miriyaladhanwinn/wheelwitness/blob/main/demo/pypi-trial.md#how-the-latest-pair-is-chosen). The optional lookup chooses stable wheel releases and pins the selected versions in shared links and workflow inputs.
+
 - Check several files and tags in the [public browser trial](https://github.com/miriyaladhanwinn/wheelwitness/blob/main/demo/pypi-trial.md#check-several-model-files-together). Share all requirements through a link, a workflow input file or a project policy. The replay suite now checks the three missing EyeDentify3D model files.
 - See startup progress in the browser and cancel a comparison without losing your current inputs.
 

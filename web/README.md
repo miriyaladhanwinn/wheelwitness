@@ -8,6 +8,8 @@ When a user specifies checks, the Actions panel also offers a [shared project po
 
 ## Public PyPI trial
 
+**Preview latest two** uses the [PyPI Index API](https://docs.pypi.org/api/index-api/) only on request. The [Python bridge](pypi_bridge.py) selects two exact versions from wheel filenames. It ignores index download URLs and passes the pair to the same version-specific preview as **Preview tags**. Keep the [selection rules](../demo/pypi-trial.md#how-the-latest-pair-is-chosen) and [offline index examples](trial-test.mjs) in sync.
+
 For [multiple requirements](../demo/pypi-trial.md#check-several-model-files-together), the URL repeats the `path` and `requireTag` keys. Each value is a single line. The browser validates the full list before fetching release metadata. An exported workflow uses newline-delimited strings in the existing `required_path` and `required_tag` fields. A single requirement still uses the original link and workflow formats.
 
 The [workflow inputs](../demo/pypi-trial.md#repeat-a-browser-check) download uses the same validated project, versions, filter and explicit requirements as the share link. It excludes the manifest, URLs and findings. No button starts a remote run. The CLI example reads JSON on standard input so a package name or path never becomes shell code.

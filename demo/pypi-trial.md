@@ -6,12 +6,20 @@ For unpublished or sensitive builds, use the [local CLI](../README.md#quick-star
 
 ## Try it in a browser
 
-1. Open the [public trial](https://miriyaladhanwinn.github.io/wheelwitness/pypi.html). Enter a public package and two exact versions, or start with [MLX on macOS ARM64](https://miriyaladhanwinn.github.io/wheelwitness/pypi.html#project=mlx&before=0.31.2&after=0.32.0&tag=cp312-cp312-macosx_15_0_arm64). Opening a link only fills in the form.
-2. Select **Preview tags** to send the project and versions to PyPI. This loads the browser runtime and checks advertised filenames. Review any removed tags and the download size. **Save manifest** records the selected file URLs, byte counts and hashes. **Copy trial link** shares only the inputs. PyPI metadata can change.
+1. Open the [public trial](https://miriyaladhanwinn.github.io/wheelwitness/pypi.html). Enter your public package name or start with [MLX on macOS ARM64](https://miriyaladhanwinn.github.io/wheelwitness/pypi.html#project=mlx&before=0.31.2&after=0.32.0&tag=cp312-cp312-macosx_15_0_arm64). Opening a link only fills in the form.
+2. Select **Preview latest two** to look up a pair, or enter two versions and select **Preview tags** to use those exact releases. Both buttons load Python in your browser and read public metadata from PyPI. Review the version fields, tag changes and download size. **Save manifest** records the selected file URLs, byte counts and hashes. **Copy trial link** shares only the inputs. PyPI metadata can change.
 3. Choose **Check wheel contents** to download the selected wheels from files.pythonhosted.org. The browser verifies every file against the manifest and runs the matrix checks, including any requirements you supplied. Download the JSON report or change the versions and repeat. The MLX example should show eight missing stubs. Try **MLX repaired** to check the next version.
 4. Open **Check your next build with GitHub Actions** to copy a report-only step. It uses the selected candidate as the public baseline for your next build and keeps your explicit requirements. Put only that new release's wheels in `dist/` and run the step after your build. Change the pinned version after publishing. A shared tag filter restricts both releases in the browser and only the public download in the Action.
 
 The browser accepts 128 wheels and 128 MiB combined for file inspection. A large release can still be useful for a tag preview. Try a shared tag to compare fewer files. The [saved Autobahn report](https://miriyaladhanwinn.github.io/wheelwitness/#autobahn-abi) focuses on Linux ARM64. The unfiltered PyPI trial includes other platforms as well.
+
+### How the latest pair is chosen
+
+**Preview latest two** makes one extra request to the [PyPI Index API](https://docs.pypi.org/api/index-api/) for the project you entered. WheelWitness orders distinct versions using [Python packaging rules](https://packaging.python.org/en/latest/specifications/version-specifiers/). For example, 1.10 follows 1.9. It picks the two highest stable versions with at least one wheel available. This includes post-releases and skips prereleases, development builds, local versions, yanked files and source-only releases.
+
+The lookup uses all platforms before applying your shared tag filter. If a platform is missing, clear the filter to see the change. You can always enter versions manually, including prereleases. Use **Preview tags** for a remembered pair or when the project index exceeds 4 MiB.
+
+On success, the two version fields show the selected pair. Links, workflow inputs and the generated Action step always use exact versions. Opening a shared link next month will still select the original pair. To see newer releases, select **Preview latest two** again.
 
 ### Check a file absent in both versions
 

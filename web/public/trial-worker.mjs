@@ -1,5 +1,5 @@
 import { loadEngine } from "./runtime-loader.mjs";
-import { initTrial, lookup, inspect } from "./trial.mjs";
+import { initTrial, lookup, inspect, recentInputs } from "./trial.mjs";
 
 let py, evaluate, preview;
 self.onmessage = async ({ data }) => {
@@ -7,9 +7,16 @@ self.onmessage = async ({ data }) => {
     if (data.inputs) {
       const runtime = await loadEngine({ publicTrial: true });
       ({ py, evaluate } = runtime);
-      const request = await initTrial(py, runtime.trial);
+      const bridge = await initTrial(py, runtime.trial);
+      let inputs = data.inputs;
+      if (data.recent) {
+        self.postMessage({
+          progress: "Finding the two highest stable wheel versions on PyPI…",
+        });
+        inputs = await recentInputs(bridge, inputs);
+      }
       self.postMessage({ progress: "Checking the two public PyPI releases…" });
-      preview = await lookup(request, data.inputs);
+      preview = await lookup(bridge, inputs);
       self.postMessage({ preview });
     } else if (data.inspect && preview) {
       const report = await inspect(py, evaluate, preview, (count, total) =>

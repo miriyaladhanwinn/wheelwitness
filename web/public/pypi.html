@@ -63,8 +63,8 @@
         <div>
           <h1>Compare public PyPI releases</h1>
           <p>
-            Preview platform changes, then choose whether to inspect the wheel
-            files.
+            Enter two versions or start with just a project name. Preview
+            platform changes before you download any wheels.
           </p>
         </div>
       </div>
@@ -155,9 +155,19 @@
             <button class="primary" id="preview">
               Preview tags <span aria-hidden="true">→</span>
             </button>
-            <span
-              >Reads public release metadata from PyPI. The first check loads
-              Python from this site (about 13 MiB before compression).</span
+            <button
+              id="recent"
+              class="clear"
+              type="submit"
+              formnovalidate
+              aria-describedby="latestHelp"
+            >
+              Preview latest two
+            </button>
+            <span id="latestHelp"
+              >Both previews read PyPI metadata. Latest two replaces the version
+              fields with the two highest stable releases that ship
+              wheels.</span
             >
           </div>
         </form>
@@ -285,8 +295,8 @@
         <div>
           <h2>1 &nbsp; Read the filenames</h2>
           <p>
-            Use a public project and two exact versions. We skip source archives
-            and yanked files. The
+            The first check loads Python from this site (about 13 MiB before
+            compression). We skip source archives and yanked files. The
             <a href="./wheel-tags.html">tag guide</a> explains how one wheel can
             cover multiple tags.
           </p>

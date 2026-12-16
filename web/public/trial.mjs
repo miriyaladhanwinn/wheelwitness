@@ -118,7 +118,7 @@ export async function inspect(py, evaluate, preview, progress) {
   if (preview.limit) throw Error(preview.limit);
   const config = {
     matrix: true,
-    targets: [],
+    targets: preview.policy.targets,
     required: preview.policy.required,
     tags: preview.policy.tags,
     strict: false,

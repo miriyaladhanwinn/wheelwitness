@@ -13,6 +13,7 @@ from packaging.utils import (
 )
 from pypi_manifest import index_url, parse_release, validate, validate_project
 
+from wheelwitness.compare import parse_python
 from wheelwitness.matrix import SIMPLE_TAG
 from wheelwitness.reader import _safe_path
 
@@ -26,7 +27,7 @@ def _requirements(raw: str, label: str) -> list[str]:
     return list(dict.fromkeys(entries))
 
 
-def trial_policy(paths: str, required_tags: str, selected: str) -> dict:
+def trial_policy(paths: str, required_tags: str, selected: str, python: str) -> dict:
     """Validate before making a request. These fields stay out of the index URLs and manifest."""
     required = _requirements(paths, "files")
     tags = _requirements(required_tags, "tags")
@@ -43,7 +44,11 @@ def trial_policy(paths: str, required_tags: str, selected: str) -> dict:
             raise ValueError("Use one exact tag per line, such as cp312-cp312-win_amd64.")
         if selected and selected != required_tag.lower():
             raise ValueError("Clear the shared tag filter to check a different required tag.")
-    return {"required": required, "tags": list(dict.fromkeys(tag.lower() for tag in tags))}
+    targets = list(dict.fromkeys(parse_python(value) for value in python.split()))
+    if len(targets) > 16 or len(" ".join(targets)) > 256:
+        raise ValueError("Use at most 16 Python targets and 256 characters in a public trial.")
+    return {"required": required, "tags": list(dict.fromkeys(tag.lower() for tag in tags)),
+            "targets": targets}
 
 
 def trial_versions(raw: str, response: str | None = None) -> str:
@@ -51,7 +56,7 @@ def trial_versions(raw: str, response: str | None = None) -> str:
     try:
         fields = json.loads(raw)
         project, tag = validate_project(fields["project"], fields.get("tag", ""))
-        trial_policy(fields.get("path", ""), fields.get("requireTag", ""), tag)
+        trial_policy(fields.get("path", ""), fields.get("requireTag", ""), tag, fields.get("python", ""))
         if response is None:
             return json.dumps({"url": f"https://pypi.org/simple/{project}/"})
 
@@ -92,8 +97,9 @@ def trial_request(raw: str, previous: str = "", candidate: str = "") -> str:
     try:
         inputs = json.loads(raw)
         path, required_tag = inputs.pop("path", ""), inputs.pop("requireTag", "")
+        python = inputs.pop("python", "")
         project, old, new, tag = validate(**inputs)
-        policy = trial_policy(path, required_tag, tag)
+        policy = trial_policy(path, required_tag, tag, python)
         if not previous and not candidate:
             return json.dumps({"urls": [index_url(project, version) for version in (old, new)]})
         manifest = {

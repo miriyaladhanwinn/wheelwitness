@@ -6,6 +6,7 @@ export const names = [
   "tag",
   "path",
   "requireTag",
+  "python",
 ];
 
 export function fieldsFromLink(hash) {
@@ -59,6 +60,7 @@ export function trialInputs({ manifest, policy }) {
       required_path: policy.required.join("\n"),
     }),
     ...(policy.tags.length && { required_tag: policy.tags.join("\n") }),
+    ...(policy.targets.length && { python_targets: policy.targets.join(" ") }),
   };
 }
 
@@ -72,6 +74,7 @@ export function trialLink(metadata, location) {
   if (inputs.tag) params.set("tag", inputs.tag);
   for (const path of metadata.policy.required) params.append("path", path);
   for (const tag of metadata.policy.tags) params.append("requireTag", tag);
+  if (inputs.python_targets) params.set("python", inputs.python_targets);
   const link = new URL("./pypi.html", location);
   link.hash = params.toString();
   return link;

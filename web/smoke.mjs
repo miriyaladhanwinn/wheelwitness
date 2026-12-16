@@ -309,12 +309,15 @@ try {
   assert.equal(await el("project").inputValue(), "");
   const shared =
     comparison +
-    "&path=demo%2Fmissing.txt&path=demo%2Fsecond+file.txt&requireTag=cp312-cp312-win_amd64&requireTag=py3-none-any";
+    "&path=demo%2Fmissing.txt&path=demo%2Fsecond+file.txt&requireTag=cp312-cp312-win_amd64&requireTag=py3-none-any&python=3.11.0+3.12.1";
   const paths = "demo/missing.txt\ndemo/second file.txt";
   const tags = "cp312-cp312-win_amd64\npy3-none-any";
+  const targets = "3.11.0 3.12.1";
   await page.goto(shared);
   await el("path").waitFor({ state: "visible" });
   assert.equal(await el("path").inputValue(), paths);
+  assert.equal(await el("python").isVisible(), true);
+  assert.equal(await el("python").inputValue(), targets);
   assert.equal(await el("requireTag").inputValue(), tags);
   assert.equal(await el("project").inputValue(), "demo");
   assert.deepEqual(pypiRequests, []);
@@ -349,6 +352,7 @@ try {
   assert.ok(!JSON.stringify(manifest).includes("missing.txt"));
   assert.match(await el("scope").innerText(), /demo\/missing\.txt/);
   assert.match(await el("scope").innerText(), /demo\/second file\.txt/);
+  assert.match(await el("scope").innerText(), /3\.11\.0, 3\.12\.1/);
   assert.match(await el("scope").innerText(), /py3-none-any/);
   assert.equal(
     manifest.previous.files[0].filename,
@@ -361,6 +365,11 @@ try {
   assert.match(await el("findings").innerText(), /required-path-missing/);
   assert.match(await el("findings").innerText(), /demo\/second file\.txt/);
   assert.match(await el("findings").innerText(), /required-tag-missing/);
+  assert.match(await el("findings").innerText(), /python-spec-changed/);
+  assert.doesNotMatch(
+    await el("findings").innerText(),
+    /python-target-dropped/,
+  );
   await page.locator("#repeatTrial summary").click();
   const fields = {
     project: "demo",
@@ -368,6 +377,7 @@ try {
     candidate: "1.1",
     required_path: paths,
     required_tag: tags,
+    python_targets: targets,
   };
   assert.deepEqual(JSON.parse(await el("trialFields").textContent()), fields);
   const savedEvent = page.waitForEvent("download");
@@ -385,6 +395,7 @@ try {
   assert.match(action, /pypi-baseline: "demo==1\.1"/);
   assert.match(action, /demo\/missing\.txt/);
   assert.match(action, /demo\/second file\.txt/);
+  assert.match(action, /python-targets: "3\.11\.0 3\.12\.1"/);
   assert.match(action, /py3-none-any/);
   assert.match(action, /cp312-cp312-win_amd64/);
   await noOverflow();
@@ -410,7 +421,7 @@ try {
   const toml = await el("toml").textContent();
   assert.equal(
     toml,
-    '[tool.wheelwitness]\nrequired-paths = ["demo/missing.txt", "demo/second file.txt"]\nrequired-tags = ["cp312-cp312-win_amd64", "py3-none-any"]\n',
+    '[tool.wheelwitness]\nrequired-paths = ["demo/missing.txt", "demo/second file.txt"]\nrequired-tags = ["cp312-cp312-win_amd64", "py3-none-any"]\npython-targets = ["3.11.0", "3.12.1"]\n',
   );
   assert.equal(await el("copied").textContent(), "");
   const fromFile = await el("snippet").innerText();
@@ -441,6 +452,8 @@ try {
   await page.locator('[data-pick="packaging"]').click();
   assert.equal(await el("path").inputValue(), "");
   assert.equal(await el("requireTag").inputValue(), "");
+  assert.equal(await el("python").inputValue(), "");
+  assert.equal(await el("python").isVisible(), false);
   assert.equal(pypiRequests.length, 4);
   // An explicit latest-pair request can start with just a package name.
   // It must not fetch wheels, use index file URLs, or leave floating references.

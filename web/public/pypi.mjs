@@ -75,6 +75,7 @@ function invalidate() {
 function highlightSelection() {
   const fields = values();
   put("tagNote", fields.tag ? " · Active" : "");
+  put("pythonNote", fields.python ? " · Active" : "");
   put("policyNote", fields.path || fields.requireTag ? " · Active" : "");
   for (const button of presets) {
     const active = names.every(
@@ -87,6 +88,7 @@ function highlightSelection() {
 function populate(fields) {
   for (const [i, name] of names.entries()) byId(name).value = fields[i] ?? "";
   byId("filter").open = Boolean(byId("tag").value);
+  byId("pythonFields").open = Boolean(byId("python").value);
   byId("policyFields").open = Boolean(
     byId("path").value || byId("requireTag").value,
   );
@@ -133,7 +135,7 @@ function busy(message) {
 
 function summary(data) {
   const { project, previous, candidate, tag } = data.manifest;
-  const { required, tags } = data.policy;
+  const { required, tags, targets } = data.policy;
   const size =
     data.bytes < 1048576
       ? Math.ceil(data.bytes / 1024) + " KiB"
@@ -151,6 +153,7 @@ function summary(data) {
       " Skipped " +
       skipped +
       " yanked wheels." +
+      (targets.length ? "\nPython samples · " + targets.join(", ") : "") +
       (required.length
         ? "\nRequired in each candidate wheel\n" + required.join("\n")
         : "") +
@@ -220,7 +223,10 @@ function findings(result) {
   const coverage = result.matrix.pairs.length
     ? "Review the findings and keep your installation tests."
     : "No wheels shared a tag. Only coverage, required files and release versions were checked.";
-  put("note", scope + " " + coverage);
+  const python = result.matrix.pairs.length
+    ? " Python samples · " + result.python_targets.join(", ") + "."
+    : "";
+  put("note", scope + python + " " + coverage);
   const list = byId("findings");
   list.replaceChildren();
   // Keep explicit requirements in view even for a release with many changes.

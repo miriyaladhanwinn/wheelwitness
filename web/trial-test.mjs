@@ -90,6 +90,9 @@ export async function checkTrial(py, evaluate, url, before, after) {
         requireTag: "py3-none-any\ncp312-cp312-win_amd64",
       },
       { requireTag: "invalid" },
+      { python: "3.10 3.11rc1" },
+      { python: "latest" },
+      { python: Array.from({ length: 17 }, (_, i) => "3." + i).join(" ") },
       { tag: "py3-none-any", requireTag: "cp312-cp312-win_amd64" },
     ])
       await assert.rejects(lookup(bridge, { ...inputs, ...invalid }));
@@ -104,6 +107,8 @@ export async function checkTrial(py, evaluate, url, before, after) {
       "&path=test".repeat(17),
       "&requireTag=py3-none-any".repeat(17),
       "&project=another",
+      "&python=3.10&python=3.11",
+      "&python=3.10%0A3.11",
       "&tag=one&tag=two",
       "&requireTags=misspelled",
       "&path=%20file",
@@ -114,6 +119,7 @@ export async function checkTrial(py, evaluate, url, before, after) {
       { tag: "bad" },
       { path: "demo/a\n../sensitive" },
       { requireTag: "missing" },
+      { python: "3.10 unstable" },
     ])
       await assert.rejects(recentInputs(bridge, { ...inputs, ...invalid }));
     assert.deepEqual(requests, []);
@@ -126,7 +132,7 @@ export async function checkTrial(py, evaluate, url, before, after) {
       "cp314-cp314t-manylinux_2_28_aarch64",
     ]);
     assert.deepEqual(preview.added, []);
-    assert.deepEqual(preview.policy, { required: [], tags: [] });
+    assert.deepEqual(preview.policy, { required: [], tags: [], targets: [] });
     assert.deepEqual(trialInputs(preview), {
       project: "demo",
       previous: "1.0",
@@ -186,6 +192,7 @@ export async function checkTrial(py, evaluate, url, before, after) {
       "py3-none-any",
       path,
       "py3-none-any",
+      "",
     ]);
     const step = publicActionStep(checked);
     assert.match(step, /wheelwitness@[0-9a-f]{40}\n/);
@@ -216,13 +223,15 @@ export async function checkTrial(py, evaluate, url, before, after) {
     const plain = await lookup(bridge, inputs);
     const files = [path, "demo/second file.txt", "demo/λ.pyi"];
     const tags = ["py3-none-any", "cp312-cp312-win_amd64"];
+    const targets = ["3.11.0", "3.12.1"];
     const multi = await lookup(bridge, {
       ...inputs,
       path: [...files, "", path].join("\n"),
       requireTag: [...tags, "PY3-none-any"].join("\n"),
+      python: "3.11 3.12.1 3.11.0",
     });
     assert.deepEqual(multi.manifest, plain.manifest);
-    assert.deepEqual(multi.policy, { required: files, tags });
+    assert.deepEqual(multi.policy, { required: files, tags, targets });
     const multiLink = trialLink(multi, base);
     assert.ok(!multiLink.hash.includes("%0A"));
     assert.deepEqual(fieldsFromLink(multiLink.hash), [
@@ -232,6 +241,7 @@ export async function checkTrial(py, evaluate, url, before, after) {
       "",
       files.join("\n"),
       tags.join("\n"),
+      targets.join(" "),
     ]);
     assert.deepEqual(trialInputs(multi), {
       project: "demo",
@@ -239,8 +249,17 @@ export async function checkTrial(py, evaluate, url, before, after) {
       candidate: "1.1",
       required_path: files.join("\n"),
       required_tag: tags.join("\n"),
+      python_targets: targets.join(" "),
     });
     const multiReport = await inspect(py, evaluate, multi, () => {});
+    assert.deepEqual(multiReport.python_targets, targets);
+    assert.ok(missing.findings.some((f) => f.rule === "python-target-dropped"));
+    assert.ok(
+      !multiReport.findings.some((f) => f.rule === "python-target-dropped"),
+    );
+    assert.ok(
+      multiReport.findings.some((f) => f.rule === "python-spec-changed"),
+    );
     for (const file of files) {
       assert.ok(
         multiReport.findings.some(

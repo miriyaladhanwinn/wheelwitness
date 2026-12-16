@@ -177,7 +177,7 @@ Open the job summary to see the findings. `steps.wheels.outputs.exit-code` keeps
 
 Warnings include a changed Python specifier, entry-point destination or dependency expression, removed ordinary file, generated asset rotation, non-increasing version and stale waiver. Use `--strict` to make unwaived warnings block a release too.
 
-- The default Python samples are 3.8.0 through 3.15.0. Repeat `--python MAJOR.MINOR.PATCH` for patch-specific support.
+- The default Python samples are 3.8.0 through 3.15.0. Repeat `--python MAJOR.MINOR.PATCH` for patch-specific support. [See how an intentional support change affects two policies](https://github.com/miriyaladhanwinn/wheelwitness/blob/main/demo/pypi-trial.md#review-an-intentional-python-support-change).
 - `--quiet` prints only blocking findings and a text summary. Use `--format markdown` for review or `--format json` for structured output. `--output FILE` writes a full report to a new path and cannot be combined with `--quiet`.
 - Matching JS/CSS hash rotations under `assets/` are grouped only when logical name and extension match one-to-one. Use `--show-asset-paths` to see every removal.
 - Reports omit direct dependency URLs. Installed paths, entry-point destinations and waiver reasons can be sensitive. Review reports before sharing.

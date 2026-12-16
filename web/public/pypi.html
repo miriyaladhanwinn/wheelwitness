@@ -151,6 +151,28 @@
               fields.
             </p>
           </details>
+          <details id="pythonFields">
+            <summary>
+              Check specific Python versions <span id="pythonNote"></span>
+            </summary>
+            <label
+              >Supported Python versions (optional)
+              <input
+                id="python"
+                placeholder="3.10 3.11 3.12"
+                maxlength="256"
+                autocapitalize="off"
+                spellcheck="false"
+                aria-describedby="pythonHelp"
+              />
+            </label>
+            <p id="pythonHelp" class="fine">
+              By default, WheelWitness samples 3.8.0 through 3.15.0. Enter up to
+              16 versions separated by spaces to replace those samples. This
+              checks changes to <code>Requires-Python</code> in matching wheels.
+              A shared link includes these versions.
+            </p>
+          </details>
           <div class="actions">
             <button class="primary" id="preview">
               Preview tags <span aria-hidden="true">→</span>
@@ -260,7 +282,8 @@
           <summary>Repeat this comparison in your fork</summary>
           <p>
             Keep a run history for this exact release pair. Review the public
-            inputs below. They include any file path or tag you required.
+            inputs below. They include any required files, tags and Python
+            versions you selected.
           </p>
           <pre><code id="trialFields"></code></pre>
           <div class="actions">

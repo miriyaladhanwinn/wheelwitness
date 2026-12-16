@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- [Choose Python versions to sample](https://github.com/miriyaladhanwinn/wheelwitness/blob/main/demo/pypi-trial.md#review-an-intentional-python-support-change) in a public trial. Shared links, fork workflows and generated policies keep the same choices.
 - [Preview two public releases from a project name](https://github.com/miriyaladhanwinn/wheelwitness/blob/main/demo/pypi-trial.md#how-the-latest-pair-is-chosen). The optional lookup chooses stable wheel releases and pins the selected versions in shared links and workflow inputs.
 
 - Check several files and tags in the [public browser trial](https://github.com/miriyaladhanwinn/wheelwitness/blob/main/demo/pypi-trial.md#check-several-model-files-together). Share all requirements through a link, a workflow input file or a project policy. The replay suite now checks the three missing EyeDentify3D model files.

@@ -41,12 +41,14 @@ form .options {
 }
 form .options input,
 form .options textarea,
+#python,
 #tag {
   font: 16px var(--mono);
   padding: 11px 12px;
   background: #fcfdff;
 }
 #filter,
+#pythonFields,
 #policyFields {
   margin: 20px 0;
 }
@@ -58,13 +60,15 @@ form .options textarea,
   color: var(--muted);
   min-width: 0;
 }
-#filter label {
+#filter label,
+#pythonFields label {
   display: block;
   color: var(--muted);
   font-size: 14px;
   margin-top: 12px;
 }
-#tag {
+#tag,
+#python {
   display: block;
   width: 100%;
   margin-top: 6px;
@@ -77,6 +81,7 @@ summary {
   font-weight: 600;
 }
 #tagNote,
+#pythonNote,
 #policyNote,
 #shareStatus {
   color: var(--blue);

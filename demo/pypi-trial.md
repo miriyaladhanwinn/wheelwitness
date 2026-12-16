@@ -21,6 +21,15 @@ The lookup uses all platforms before applying your shared tag filter. If a platf
 
 On success, the two version fields show the selected pair. Links, workflow inputs and the generated Action step always use exact versions. Opening a shared link next month will still select the original pair. To see newer releases, select **Preview latest two** again.
 
+### Review an intentional Python support change
+
+The [packaging changelog](https://packaging.pypa.io/en/stable/changelog.html) records the end of Python 3.9 support in 26.4. Choose **Preview tags** and then **Check wheel contents** for each of these links. Both compare the same two wheels.
+
+1. [Check 26.3 against 26.4 with the default samples](https://miriyaladhanwinn.github.io/wheelwitness/pypi.html#project=packaging&before=26.3&after=26.4). The wheel tag stays `py3-none-any`, but `Requires-Python` changes from `>=3.9` to `>=3.10`. The check fails because the candidate drops the 3.9.0 sample.
+2. [Check only 3.10 and 3.11](https://miriyaladhanwinn.github.io/wheelwitness/pypi.html#project=packaging&before=26.3&after=26.4&python=3.10.0+3.11.0). The gate passes for these two samples. The `python-spec-changed` warning still shows the change.
+
+Choose samples based on the versions you promise to support. In **Check specific Python versions**, enter up to 16 versions separated by spaces. `3.11` means `3.11.0`. You can also enter patch versions. Leave the field blank for the default samples from 3.8.0 through 3.15.0. This check looks for lost support in matching wheels. It cannot prove that a wheel installs or runs on those interpreters.
+
 ### Check a file absent in both versions
 
 Open the [missing template example](https://miriyaladhanwinn.github.io/wheelwitness/pypi.html#project=threewtoolkit&before=3.3.0&after=3.4.0&path=ThreeWToolkit%2Freports%2Fhtml%2Freport_template.html). The **Require files or platforms** section contains `ThreeWToolkit/reports/html/report_template.html`. Preview the tags and check the contents. The result includes `required-path-missing`. Clear the required file and repeat. The check passes because an ordinary comparison cannot infer that users need a file that neither wheel ships.
@@ -53,6 +62,8 @@ For your own release, enter one requirement per line. The browser accepts up to 
 | Project | Previous | Candidate | Optional fields | Expected result on the checked artifacts |
 |---|---|---|---|---|
 | `packaging` | `25.0` | `26.0` | Leave blank | Pass, no monitored changes |
+| `packaging` | `26.3` | `26.4` | Leave blank | Fail, Python 3.9.0 support dropped |
+| `packaging` | `26.3` | `26.4` | Set `python_targets` to `3.10.0 3.11.0` | Pass with a Python requirement warning |
 | `mlx` | `0.31.2` | `0.32.0` | Set `tag` to `cp312-cp312-macosx_15_0_arm64` | Eight missing type stubs |
 | `mlx` | `0.31.2` | `0.32.1` | Use the same tag | Pass, all eight restored |
 | `ThreeWToolkit` | `3.3.0` | `3.4.0` | Set `required_path` to `ThreeWToolkit/reports/html/report_template.html` | The required template is absent from the candidate |
@@ -66,7 +77,7 @@ See example runs for [packaging](https://github.com/miriyaladhanwinn/wheelwitnes
 Use this when you want to keep a comparison with your project's run history. For a one-time inspection you can stay in the browser. With multiple files or tags, use the JSON download and GitHub CLI below so each line reaches the workflow intact.
 
 1. Open the [typing marker check](https://miriyaladhanwinn.github.io/wheelwitness/pypi.html#project=packaging&before=25.0&after=26.0&path=packaging%2Fpy.typed) or enter your own **public** project and two versions. Select **Preview tags**, then **Check wheel contents**.
-2. Open **Repeat this comparison in your fork**. Review the fields and choose **Save workflow inputs**. The file contains the project, exact versions and any filter, required path or required tag. Keep private information out of all fields. Saving the file sends nothing to GitHub.
+2. Open **Repeat this comparison in your fork**. Review the fields and choose **Save workflow inputs**. The file contains the project, exact versions and any tag filter, required files, required tags or Python samples you supplied. Keep private information out of all fields. Saving the file sends nothing to GitHub.
 3. Follow the [fork setup](#run-in-a-fork) above. Use the current `main` branch. If you already have a fork, check that it includes the current trial workflow. Either enter the saved fields in the GitHub form or use the [GitHub CLI](https://cli.github.com/manual/gh_workflow_run) from the download folder. Replace `OWNER` with your own account. Running the command starts a public workflow in that fork.
 
 In Bash, use
